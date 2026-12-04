@@ -7,7 +7,9 @@ export class InputManager {
     this.canvas = canvas;
     this.keysDown = new Set();
     this.pressedKeys = new Set();
-    this.pointer = { x: 0, y: 0, down: false, pressed: false };
+    this.pointer = { x: 0, y: 0, down: false, pressed: false, crankDragging: false };
+    this.crankDragAngle = 0;
+    this.crankDragDelta = 0;
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleKeyUp = this.handleKeyUp.bind(this);
     this.handlePointerMove = this.handlePointerMove.bind(this);
@@ -43,6 +45,18 @@ export class InputManager {
   }
 
   handlePointerMove(event) {
+    this.updatePointerPosition(event);
+    if (!this.pointer.down || !this.pointer.crankDragging) return;
+
+    const angle = this.getCrankPointerAngle();
+    this.crankDragDelta += Math.atan2(
+      Math.sin(angle - this.crankDragAngle),
+      Math.cos(angle - this.crankDragAngle)
+    );
+    this.crankDragAngle = angle;
+  }
+
+  updatePointerPosition(event) {
     const rect = this.canvas.getBoundingClientRect();
     this.pointer.x = (event.clientX - rect.left) * (this.canvas.width / rect.width);
     this.pointer.y = (event.clientY - rect.top) * (this.canvas.height / rect.height);
@@ -50,13 +64,28 @@ export class InputManager {
 
   handlePointerDown(event) {
     if (event.button !== 0) return;
+    this.updatePointerPosition(event);
     this.pointer.down = true;
     this.pointer.pressed = true;
+    this.pointer.crankDragging = this.isOnCrankHandle();
+    if (this.pointer.crankDragging) this.crankDragAngle = this.getCrankPointerAngle();
     this.canvas.setPointerCapture(event.pointerId);
   }
 
   handlePointerUp() {
     this.pointer.down = false;
+    this.pointer.crankDragging = false;
+  }
+
+  isOnCrankHandle() {
+    const dx = this.pointer.x - 292;
+    const dy = this.pointer.y - 349;
+    const distance = Math.hypot(dx, dy);
+    return distance >= 14 && distance <= 82;
+  }
+
+  getCrankPointerAngle() {
+    return Math.atan2(this.pointer.x - 292, 349 - this.pointer.y);
   }
 
   readFrame() {
@@ -69,11 +98,14 @@ export class InputManager {
       .find((index) => index !== undefined);
     const controls = {
       crankDirection,
+      crankDragging: this.pointer.crankDragging,
+      crankDragDelta: this.crankDragDelta,
       levelSelection,
       pointer: { ...this.pointer }
     };
     this.pressedKeys.clear();
     this.pointer.pressed = false;
+    this.crankDragDelta = 0;
     return controls;
   }
 }

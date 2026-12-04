@@ -15,7 +15,7 @@ Then open [http://localhost:8000](http://localhost:8000) in a modern browser.
 ## Controls
 
 - Select studies with the on-page list, canvas plate markers, or number keys `1`–`5`.
-- Turn the crank scaffold with `A` / `D` or the left / right arrow keys.
+- Turn the crank by dragging its handle, with `A` / `D` or the left / right arrow keys.
 
 ## Structure
 

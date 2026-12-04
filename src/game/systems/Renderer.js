@@ -610,11 +610,25 @@ export class Renderer {
     ctx.strokeStyle = '#d0a16a';
     ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(x - 2, 426); ctx.lineTo(x - 2, y); ctx.stroke();
+    ctx.fillStyle = '#523d2d';
+    ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#d0a16a';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(242, 207, 151, .8)';
+    ctx.lineWidth = 1.5;
+    for (let tick = 0; tick < 12; tick++) {
+      const tickAngle = tick * Math.PI / 6;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(tickAngle) * 18, y + Math.sin(tickAngle) * 18);
+      ctx.lineTo(x + Math.cos(tickAngle) * 22, y + Math.sin(tickAngle) * 22);
+      ctx.stroke();
+    }
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.strokeStyle = '#f0cb8e';
-    ctx.lineWidth = 7;
+    ctx.lineWidth = 8;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -55); ctx.stroke();
     ctx.fillStyle = '#694a31';
     ctx.beginPath(); ctx.arc(0, -55, 9, 0, Math.PI * 2); ctx.fill();

@@ -40,7 +40,8 @@ export class LevelManager {
     if (!Number.isInteger(index) || index < 0 || index >= LEVELS.length) return;
     this.state.levelIndex = index;
     this.state.crankAngle = -Math.PI / 4;
-    this.state.crankSpeed = 0;
+    this.state.crankAngularVelocity = 0;
+    this.state.crankAngularAcceleration = 0;
     this.refresh();
   }
 

@@ -4,7 +4,8 @@ export class GameState {
     this.levelIndex = 0;
     this.elapsedTime = 0;
     this.crankAngle = -Math.PI / 4;
-    this.crankSpeed = 0;
+    this.crankAngularVelocity = 0;
+    this.crankAngularAcceleration = 0;
     this.paused = false;
     this.bodies = [];
     this.waterLevel = 0;

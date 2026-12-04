@@ -62,7 +62,7 @@ export class Game {
   }
 
   update(deltaTime, controls) {
-    this.crank.update(deltaTime, controls.crankDirection, this.state);
+    this.crank.update(deltaTime, controls, this.state);
     this.physics.update(deltaTime, this.state);
     this.screwPump.update(deltaTime, this.state);
     this.water.update(deltaTime, this.state);
