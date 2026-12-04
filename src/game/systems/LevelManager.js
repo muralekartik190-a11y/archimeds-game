@@ -47,7 +47,12 @@ export class LevelManager {
     this.state.screwAngularVelocity = 0;
     this.state.screwAngularAcceleration = 0;
     this.state.screwPumpActive = false;
+    this.state.screwPumpFlowRate = 0;
     this.state.screwPumpLoadTorque = 0.14;
+    this.state.screwPumpAccumulator = 0;
+    this.state.waterParcels = [];
+    this.state.lowerWaterLevel = 0.82;
+    this.state.upperWaterLevel = 0.2;
     this.state.windWheelAngularVelocity = 0;
     this.state.windWheelAngularAcceleration = 0;
     this.state.screwAngle = -3 * Math.PI / 8;

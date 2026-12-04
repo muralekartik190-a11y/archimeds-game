@@ -16,6 +16,7 @@ Then open [http://localhost:8000](http://localhost:8000) in a modern browser.
 
 - Select studies with the on-page list, canvas plate markers, or number keys `1`–`5`.
 - Turn the crank by dragging its handle, with `A` / `D` or the left / right arrow keys.
+- Water climbs the screw only while it turns forward above its operating speed.
 
 ## Structure
 
@@ -24,4 +25,4 @@ Then open [http://localhost:8000](http://localhost:8000) in a modern browser.
 - `src/game/InputManager.js` translates keyboard and pointer events into frame input.
 - `src/game/systems/` contains the physics, mechanism, level, HUD, and rendering modules.
 
-The five study configurations, presentation, and fixed-step crank/drive-train physics are in place. Puzzle objectives and full water-transfer gameplay remain for a later phase.
+The five study configurations, presentation, fixed-step drive-train physics, and speed-dependent screw-pump water lifting are in place. Puzzle objectives and more complete water-transfer gameplay remain for a later phase.

@@ -110,6 +110,15 @@ export class Renderer {
     ctx.fillStyle = level.color;
     ctx.font = '10px "DM Mono", monospace';
     ctx.fillText(level.subtitle.toUpperCase(), 57, 128);
+    const pumpRpm = this.state.screwAngularVelocity * 60 / (Math.PI * 2);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = level.color;
+    ctx.font = '10px "DM Mono", monospace';
+    ctx.fillText(`SCREW  ${pumpRpm.toFixed(1)} RPM`, 904, 105);
+    ctx.fillStyle = this.state.screwPumpFlowRate > 0 ? '#fff0d3' : 'rgba(255, 239, 210, .68)';
+    ctx.font = '9px "DM Mono", monospace';
+    ctx.fillText(this.state.screwPumpFlowRate > 0 ? 'LIFTING' : 'STANDBY', 904, 128);
+    ctx.textAlign = 'left';
   }
 
   drawScene(ctx) {
@@ -350,33 +359,19 @@ export class Renderer {
     ctx.beginPath();
     ctx.moveTo(597, 304); ctx.lineTo(597, 337); ctx.lineTo(682, 337); ctx.lineTo(682, 300);
     ctx.stroke();
-    ctx.fillStyle = '#79b2ac';
-    ctx.fillRect(603, 331, 72, 4);
-    ctx.fillStyle = 'rgba(218, 247, 215, .72)';
-    ctx.fillRect(605, 331, 67, 1);
-
-    // Archimedes screw: gently turns with the hand crank
-    const screwAngle = .4 + this.state.screwAngle;
-    ctx.save();
-    ctx.translate(646, 382);
-    ctx.rotate(screwAngle);
-    ctx.fillStyle = '#674b35';
-    ctx.fillRect(-10, -70, 20, 140);
-    ctx.strokeStyle = '#c08a50';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-10, -70, 20, 140);
-    ctx.strokeStyle = '#e0b675';
-    ctx.lineWidth = 4;
-    for (let y = -62; y < 59; y += 19) {
-      ctx.beginPath();
-      ctx.moveTo(-10, y);
-      ctx.quadraticCurveTo(12, y + 9, -10, y + 19);
-      ctx.stroke();
+    if (this.state.screwPumpFlowRate > 0) {
+      ctx.fillStyle = '#79b2ac';
+      ctx.fillRect(603, 331, 72, 4);
+      ctx.fillStyle = 'rgba(218, 247, 215, .72)';
+      ctx.fillRect(605, 331, 67, 1);
     }
-    ctx.strokeStyle = '#e8c88e';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(0, -78); ctx.lineTo(0, 78); ctx.stroke();
-    ctx.restore();
+
+    // The shaft axis stays fixed; only the flights rotate around it.
+    ctx.strokeStyle = '#684b34';
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(624, 354); ctx.lineTo(700, 360); ctx.stroke();
+    this.drawScrew(ctx);
+    this.drawWaterParcels(ctx, colors);
 
     // Drive shaft and meshing gears
     ctx.strokeStyle = '#9a714c';
@@ -410,10 +405,14 @@ export class Renderer {
     ctx.fillRect(x, y, width, height);
     ctx.fillStyle = '#bd8d58';
     ctx.fillRect(x + 4, y + 5, width - 8, height - 8);
+    const waterHeight = Math.max(0, (height - 25) * this.state.upperWaterLevel);
+    const waterTop = y + height - 4 - waterHeight;
     ctx.fillStyle = colors.water;
-    ctx.fillRect(x + 7, y + 21, width - 14, height - 25);
-    ctx.fillStyle = 'rgba(231, 248, 218, .58)';
-    ctx.fillRect(x + 8, y + 21, width - 16, 2);
+    ctx.fillRect(x + 7, waterTop, width - 14, waterHeight);
+    if (waterHeight > 0) {
+      ctx.fillStyle = 'rgba(231, 248, 218, .58)';
+      ctx.fillRect(x + 8, waterTop, width - 16, 2);
+    }
     ctx.strokeStyle = '#654a36';
     ctx.lineWidth = 3;
     ctx.strokeRect(x, y, width, height);
@@ -432,13 +431,15 @@ export class Renderer {
     ctx.fillRect(x, y + 8, width, height - 8);
     ctx.fillStyle = '#aa784a';
     ctx.fillRect(x + 5, y + 12, width - 10, height - 16);
+    const waterHeight = Math.max(0, (height - 24) * this.state.lowerWaterLevel);
+    const waterTop = y + height - 6 - waterHeight;
     ctx.fillStyle = colors.water;
-    ctx.fillRect(x + 8, y + 18, width - 16, height - 24);
+    ctx.fillRect(x + 8, waterTop, width - 16, waterHeight);
     ctx.fillStyle = 'rgba(225, 246, 211, .68)';
     ctx.beginPath();
-    ctx.moveTo(x + 8, y + 19);
-    ctx.quadraticCurveTo(x + 32, y + 15 + Math.sin(time * 2) * 1.5, x + 56, y + 19);
-    ctx.quadraticCurveTo(x + 82, y + 22 + Math.sin(time * 2 + 1) * 1.5, x + width - 8, y + 18);
+    ctx.moveTo(x + 8, waterTop);
+    ctx.quadraticCurveTo(x + 32, waterTop - 2 + Math.sin(time * 2) * 1.5, x + 56, waterTop);
+    ctx.quadraticCurveTo(x + 82, waterTop + 3 + Math.sin(time * 2 + 1) * 1.5, x + width - 8, waterTop);
     ctx.strokeStyle = 'rgba(225, 246, 211, .68)';
     ctx.lineWidth = 2;
     ctx.stroke();
@@ -460,6 +461,88 @@ export class Renderer {
       ctx.lineTo(x + 14 + i * 22, y + height - 4);
       ctx.stroke();
     }
+  }
+
+  drawScrew(ctx) {
+    ctx.save();
+    ctx.translate(700, 360);
+    ctx.rotate(-.35);
+
+    ctx.strokeStyle = 'rgba(54, 43, 33, .72)';
+    ctx.lineWidth = 39;
+    ctx.beginPath(); ctx.moveTo(0, -76); ctx.lineTo(0, 76); ctx.stroke();
+    ctx.strokeStyle = '#a87a4b';
+    ctx.lineWidth = 29;
+    ctx.beginPath(); ctx.moveTo(0, -75); ctx.lineTo(0, 75); ctx.stroke();
+
+    const frontEdge = [];
+    const rearEdge = [];
+    for (let y = -72; y <= 72; y += 2) {
+      const phase = this.state.screwAngle + (y + 72) * .11;
+      frontEdge.push({ x: Math.sin(phase) * 16, y });
+      rearEdge.push({ x: Math.sin(phase + Math.PI) * 16, y });
+    }
+
+    ctx.beginPath();
+    frontEdge.forEach(({ x, y }, index) => {
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    for (let i = rearEdge.length - 1; i >= 0; i--) {
+      ctx.lineTo(rearEdge[i].x, rearEdge[i].y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(222, 177, 112, .72)';
+    ctx.fill();
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#edc98e';
+    ctx.beginPath();
+    frontEdge.forEach(({ x, y }, index) => {
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.strokeStyle = '#7d593a';
+    ctx.beginPath();
+    rearEdge.forEach(({ x, y }, index) => {
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    ctx.strokeStyle = '#e8cb9a';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, -79); ctx.lineTo(0, 79); ctx.stroke();
+    ctx.fillStyle = '#63462f';
+    ctx.beginPath(); ctx.arc(0, -77, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 77, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  drawWaterParcels(ctx, colors) {
+    if (this.state.waterParcels.length === 0) return;
+    ctx.save();
+    ctx.translate(700, 360);
+    ctx.rotate(-.35);
+    for (const parcel of this.state.waterParcels) {
+      const progress = Math.max(0, Math.min(1, parcel.progress));
+      const phase = this.state.screwAngle - progress * Math.PI * 6;
+      const x = Math.sin(phase) * 10;
+      const y = 68 - progress * 136;
+      ctx.fillStyle = colors.water;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 4, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(239, 251, 220, .8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(x - 1, y - 1, 1, 2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   drawGear(ctx, x, y, radius, teeth, angle, fill, stroke) {
@@ -597,7 +680,7 @@ export class Renderer {
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(770, 209); ctx.lineTo(780, 227); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(702, 272); ctx.lineTo(710, 278); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(633, 402); ctx.lineTo(646, 392); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(655, 402); ctx.lineTo(687, 382); ctx.stroke();
   }
 
   drawCrank(ctx, angle) {

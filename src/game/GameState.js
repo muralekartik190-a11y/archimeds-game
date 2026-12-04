@@ -12,7 +12,12 @@ export class GameState {
     this.screwAngularVelocity = 0;
     this.screwAngularAcceleration = 0;
     this.screwPumpActive = false;
+    this.screwPumpFlowRate = 0;
     this.screwPumpLoadTorque = 0.14;
+    this.screwPumpAccumulator = 0;
+    this.waterParcels = [];
+    this.lowerWaterLevel = 0.82;
+    this.upperWaterLevel = 0.2;
     this.windWheelAngle = -5 * Math.PI / 16;
     this.windWheelAngularVelocity = 0;
     this.windWheelAngularAcceleration = 0;
