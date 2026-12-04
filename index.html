@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101b20">
+    <meta name="description" content="A mechanical puzzle game about momentum, water, and Archimedes' screw.">
+    <title>Momentum-Crank Archimedes</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="masthead">
+        <a class="wordmark" href="./" aria-label="Momentum-Crank Archimedes home">
+          <span class="wordmark-mark" aria-hidden="true">M<span>·</span>A</span>
+          <span class="wordmark-name">WORKSHOP <span>/</span> 01</span>
+        </a>
+        <p class="edition">A STUDY IN MOTION <span>—</span> VOL. I</p>
+        <span class="status"><i aria-hidden="true"></i> SYSTEMS ONLINE</span>
+      </header>
+
+      <section class="game-layout" aria-label="Game">
+        <div class="game-frame">
+          <canvas id="game-canvas" width="960" height="600" aria-label="Momentum-Crank Archimedes game canvas">
+            Your browser does not support HTML canvas.
+          </canvas>
+          <div class="frame-caption" aria-hidden="true">
+            <span>FIELD NOTES <b>001—005</b></span>
+            <span>EST. 287 BC <b>·</b> REIMAGINED</span>
+          </div>
+        </div>
+
+        <aside class="side-panel">
+          <div class="panel-topline"><span>THE ARCHIVE</span><span>01 — 05</span></div>
+          <h1>Momentum-<br>Crank <em>Archimedes</em></h1>
+          <p class="intro">Five little studies in leverage, water, and the pleasure of a well-turned crank.</p>
+
+          <div class="section-label"><span>CHOOSE A STUDY</span><span class="rule"></span></div>
+          <nav id="level-list" class="level-list" aria-label="Choose a level"></nav>
+
+          <div class="panel-note">
+            <span class="note-icon" aria-hidden="true">✳</span>
+            <p><strong>A work in progress.</strong><br>The workshop is open. More mechanisms are on the way.</p>
+          </div>
+
+          <div class="key-guide" aria-label="Keyboard controls">
+            <span><kbd>1—5</kbd> SELECT STUDY</span>
+            <span><kbd>A</kbd><kbd>D</kbd> TURN CRANK</span>
+          </div>
+        </aside>
+      </section>
+
+      <footer class="page-footer">
+        <span>AN EXPERIMENT IN SIMPLE MACHINES</span>
+        <span>MADE FOR CURIOUS HANDS <b>✳</b></span>
+      </footer>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,79 @@
+const LEVEL_KEYS = new Map([
+  ['1', 0], ['2', 1], ['3', 2], ['4', 3], ['5', 4]
+]);
+
+export class InputManager {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.keysDown = new Set();
+    this.pressedKeys = new Set();
+    this.pointer = { x: 0, y: 0, down: false, pressed: false };
+    this.handleKeyDown = this.handleKeyDown.bind(this);
+    this.handleKeyUp = this.handleKeyUp.bind(this);
+    this.handlePointerMove = this.handlePointerMove.bind(this);
+    this.handlePointerDown = this.handlePointerDown.bind(this);
+    this.handlePointerUp = this.handlePointerUp.bind(this);
+  }
+
+  attach() {
+    window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('keyup', this.handleKeyUp);
+    this.canvas.addEventListener('pointermove', this.handlePointerMove);
+    this.canvas.addEventListener('pointerdown', this.handlePointerDown);
+    window.addEventListener('pointerup', this.handlePointerUp);
+  }
+
+  detach() {
+    window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('keyup', this.handleKeyUp);
+    this.canvas.removeEventListener('pointermove', this.handlePointerMove);
+    this.canvas.removeEventListener('pointerdown', this.handlePointerDown);
+    window.removeEventListener('pointerup', this.handlePointerUp);
+  }
+
+  handleKeyDown(event) {
+    const key = event.key.toLowerCase();
+    if (['arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
+    if (!this.keysDown.has(key)) this.pressedKeys.add(key);
+    this.keysDown.add(key);
+  }
+
+  handleKeyUp(event) {
+    this.keysDown.delete(event.key.toLowerCase());
+  }
+
+  handlePointerMove(event) {
+    const rect = this.canvas.getBoundingClientRect();
+    this.pointer.x = (event.clientX - rect.left) * (this.canvas.width / rect.width);
+    this.pointer.y = (event.clientY - rect.top) * (this.canvas.height / rect.height);
+  }
+
+  handlePointerDown(event) {
+    if (event.button !== 0) return;
+    this.pointer.down = true;
+    this.pointer.pressed = true;
+    this.canvas.setPointerCapture(event.pointerId);
+  }
+
+  handlePointerUp() {
+    this.pointer.down = false;
+  }
+
+  readFrame() {
+    let crankDirection = 0;
+    if (this.keysDown.has('a') || this.keysDown.has('arrowleft')) crankDirection -= 1;
+    if (this.keysDown.has('d') || this.keysDown.has('arrowright')) crankDirection += 1;
+
+    const levelSelection = [...this.pressedKeys]
+      .map((key) => LEVEL_KEYS.get(key))
+      .find((index) => index !== undefined);
+    const controls = {
+      crankDirection,
+      levelSelection,
+      pointer: { ...this.pointer }
+    };
+    this.pressedKeys.clear();
+    this.pointer.pressed = false;
+    return controls;
+  }
+}

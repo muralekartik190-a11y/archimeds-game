@@ -1,0 +1,64 @@
+const LEVELS = [
+  { title: 'The First Lift', subtitle: 'A counterweight study', scene: 'lift', color: '#b58e63' },
+  { title: 'A Thirsty Garden', subtitle: 'An irrigation study', scene: 'garden', color: '#83a398' },
+  { title: 'Sun in a Dish', subtitle: 'A reflection study', scene: 'mirror', color: '#d3a66d' },
+  { title: 'The Patient Wind', subtitle: 'A sail study', scene: 'wind', color: '#9eafba' },
+  { title: 'The Great Exchange', subtitle: 'A compound study', scene: 'exchange', color: '#bf8971' }
+];
+
+export class LevelManager {
+  constructor(levelList, state) {
+    this.levelList = levelList;
+    this.state = state;
+    this.buttons = [];
+  }
+
+  initialize() {
+    this.levelList.replaceChildren();
+    this.buttons = LEVELS.map((level, index) => {
+      const button = document.createElement('button');
+      button.className = 'level-button';
+      button.type = 'button';
+      button.setAttribute('aria-label', `Select level ${index + 1}: ${level.title}`);
+      button.innerHTML = `<span class="level-number">0${index + 1}</span><span class="level-title">${level.title}</span><span class="level-arrow" aria-hidden="true">↗</span>`;
+      button.addEventListener('click', () => this.select(index));
+      this.levelList.append(button);
+      return button;
+    });
+    this.refresh();
+  }
+
+  getCurrentLevel() {
+    return LEVELS[this.state.levelIndex];
+  }
+
+  getLevels() {
+    return LEVELS;
+  }
+
+  select(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= LEVELS.length) return;
+    this.state.levelIndex = index;
+    this.state.crankAngle = -Math.PI / 4;
+    this.state.crankSpeed = 0;
+    this.refresh();
+  }
+
+  handleInput(controls) {
+    if (controls.levelSelection !== undefined) this.select(controls.levelSelection);
+    const { pointer } = controls;
+    if (!pointer.pressed) return;
+    const index = Math.floor((pointer.x - 56) / 174);
+    if (pointer.y >= 542 && pointer.y <= 576) this.select(index);
+  }
+
+  refresh() {
+    this.buttons.forEach((button, index) => {
+      if (index === this.state.levelIndex) {
+        button.setAttribute('aria-current', 'true');
+      } else {
+        button.removeAttribute('aria-current');
+      }
+    });
+  }
+}
