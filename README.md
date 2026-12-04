@@ -24,4 +24,4 @@ Then open [http://localhost:8000](http://localhost:8000) in a modern browser.
 - `src/game/InputManager.js` translates keyboard and pointer events into frame input.
 - `src/game/systems/` contains the physics, mechanism, level, HUD, and rendering modules.
 
-The five study configurations and their presentation are in place. Puzzle objectives, water transfer, and full physics interactions are intentionally left for a later gameplay phase.
+The five study configurations, presentation, and fixed-step crank/drive-train physics are in place. Puzzle objectives and full water-transfer gameplay remain for a later phase.

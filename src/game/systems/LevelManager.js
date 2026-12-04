@@ -40,8 +40,19 @@ export class LevelManager {
     if (!Number.isInteger(index) || index < 0 || index >= LEVELS.length) return;
     this.state.levelIndex = index;
     this.state.crankAngle = -Math.PI / 4;
+    this.state.crankRotation = -Math.PI / 4;
     this.state.crankAngularVelocity = 0;
     this.state.crankAngularAcceleration = 0;
+    this.state.crankInputTorque = 0;
+    this.state.screwAngularVelocity = 0;
+    this.state.screwAngularAcceleration = 0;
+    this.state.screwPumpActive = false;
+    this.state.screwPumpLoadTorque = 0.14;
+    this.state.windWheelAngularVelocity = 0;
+    this.state.windWheelAngularAcceleration = 0;
+    this.state.screwAngle = -3 * Math.PI / 8;
+    this.state.windWheelAngle = -5 * Math.PI / 16;
+    this.state.pinionAngle = 3 * Math.PI / 7;
     this.refresh();
   }
 

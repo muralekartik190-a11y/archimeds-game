@@ -50,7 +50,7 @@ export class Game {
     if (!this.running) return;
     const deltaTime = this.lastFrameTime === 0
       ? 0
-      : Math.min((timestamp - this.lastFrameTime) / 1000, 1 / 30);
+      : Math.min((timestamp - this.lastFrameTime) / 1000, 0.1);
     this.lastFrameTime = timestamp;
 
     this.state.elapsedTime += deltaTime;
@@ -63,11 +63,11 @@ export class Game {
 
   update(deltaTime, controls) {
     this.crank.update(deltaTime, controls, this.state);
+    this.wind.update(deltaTime, this.state);
     this.physics.update(deltaTime, this.state);
     this.screwPump.update(deltaTime, this.state);
     this.water.update(deltaTime, this.state);
     this.mirror.update(deltaTime, this.state);
-    this.wind.update(deltaTime, this.state);
     this.collisions.update(deltaTime, this.state);
     this.hud.update(deltaTime, this.state);
   }

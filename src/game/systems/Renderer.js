@@ -122,7 +122,7 @@ export class Renderer {
     ctx.clip();
 
     this.drawLandscape(ctx, colors, level.scene, time);
-    this.drawWorkshop(ctx, colors, time);
+    this.drawWorkshop(ctx, colors);
     this.drawMachine(ctx, colors, level.scene, time);
     this.drawGround(ctx, colors);
     this.drawParticles(ctx, level.scene, time);
@@ -203,7 +203,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawWorkshop(ctx, colors, time) {
+  drawWorkshop(ctx, colors) {
     const woodLight = '#c99a61';
     const wood = '#8b5e3b';
     const woodShadow = '#573f30';
@@ -261,7 +261,7 @@ export class Renderer {
     ctx.moveTo(780, 267); ctx.lineTo(801, 425);
     ctx.moveTo(768, 354); ctx.lineTo(793, 354);
     ctx.stroke();
-    this.drawWindWheel(ctx, 780, 253, time, colors.accent);
+    this.drawWindWheel(ctx, 780, 253, this.state.windWheelAngle, colors.accent);
 
     // Lanterns and hanging workshop details
     ctx.strokeStyle = 'rgba(75, 52, 37, .82)';
@@ -283,10 +283,10 @@ export class Renderer {
     ctx.fillRect(459, 225, 18, 3);
   }
 
-  drawWindWheel(ctx, x, y, time, accent) {
+  drawWindWheel(ctx, x, y, angle, accent) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(time * .75);
+    ctx.rotate(angle);
     for (let i = 0; i < 6; i++) {
       ctx.rotate(Math.PI / 3);
       ctx.fillStyle = i % 2 ? '#f0d7a4' : accent;
@@ -356,7 +356,7 @@ export class Renderer {
     ctx.fillRect(605, 331, 67, 1);
 
     // Archimedes screw: gently turns with the hand crank
-    const screwAngle = .4 + Math.sin(time * 1.5) * .035 + (this.state.crankAngle + Math.PI / 4) * .035;
+    const screwAngle = .4 + this.state.screwAngle;
     ctx.save();
     ctx.translate(646, 382);
     ctx.rotate(screwAngle);
@@ -382,8 +382,8 @@ export class Renderer {
     ctx.strokeStyle = '#9a714c';
     ctx.lineWidth = 7;
     ctx.beginPath(); ctx.moveTo(570, 354); ctx.lineTo(624, 354); ctx.stroke();
-    this.drawGear(ctx, 570, 354, 24, 12, time * .24, brass, woodDark);
-    this.drawGear(ctx, 616, 354, 14, 10, -time * .41, '#e0bd82', woodDark);
+    this.drawGear(ctx, 570, 354, 24, 12, this.state.crankAngle, brass, woodDark);
+    this.drawGear(ctx, 616, 354, 14, 10, this.state.pinionAngle, '#e0bd82', woodDark);
     ctx.fillStyle = '#dbc08e';
     ctx.beginPath(); ctx.arc(597, 240, 8, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = woodDark;
