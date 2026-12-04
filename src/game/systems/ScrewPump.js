@@ -8,6 +8,11 @@ const FLOW_PER_RADIAN = 0.45;
 const MAX_FLOW_RATE = 2;
 const PARCEL_VOLUME = 0.035;
 const MAX_PARCELS = 12;
+const SCREW_ORIGIN = { x: 700, y: 360 };
+const SCREW_ANGLE = -0.35;
+const SCREW_LOWER_Y = 68;
+const SCREW_RADIUS = 16;
+const SCREW_PHASE_PER_PIXEL = 0.11;
 
 export class ScrewPump {
   update(deltaTime, state) {
@@ -26,25 +31,17 @@ export class ScrewPump {
       ? OPERATING_LOAD + state.upperWaterLevel * 0.35
       : BEARING_LOAD;
 
+    for (const parcel of state.waterParcels) {
+      if (state.screwPumpActive && speed > MIN_PUMP_SPEED && parcel.supportedBy === 'screw-blade') {
+        parcel.liftingState = 'lifting';
+      } else if (parcel.liftingState === 'lifting') {
+        parcel.liftingState = 'falling';
+      }
+    }
+
     if (deltaTime <= 0) return;
 
-    this.moveParcels(deltaTime, speed, state);
     this.spawnParcels(deltaTime, state);
-  }
-
-  moveParcels(deltaTime, speed, state) {
-    const liftRate = state.screwPumpActive && speed > MIN_PUMP_SPEED
-      ? (speed - MIN_PUMP_SPEED) * 0.18
-      : 0;
-
-    for (let i = state.waterParcels.length - 1; i >= 0; i--) {
-      const parcel = state.waterParcels[i];
-      parcel.progress += liftRate * deltaTime;
-      if (parcel.progress < 1) continue;
-
-      state.waterParcels.splice(i, 1);
-      state.upperWaterLevel = Math.min(1, state.upperWaterLevel + PARCEL_VOLUME);
-    }
   }
 
   spawnParcels(deltaTime, state) {
@@ -63,7 +60,32 @@ export class ScrewPump {
       && state.waterParcels.length < MAX_PARCELS) {
       state.screwPumpAccumulator -= 1;
       state.lowerWaterLevel = Math.max(0, state.lowerWaterLevel - PARCEL_VOLUME);
-      state.waterParcels.push({ progress: 0 });
+      state.waterParcels.push(this.createParcel(state));
     }
+  }
+
+  createParcel(state) {
+    const localY = SCREW_LOWER_Y;
+    const phase = state.screwAngle + (localY + 72) * SCREW_PHASE_PER_PIXEL;
+    const localX = Math.sin(phase) * SCREW_RADIUS;
+    const cos = Math.cos(SCREW_ANGLE);
+    const sin = Math.sin(SCREW_ANGLE);
+    return {
+      id: state.nextWaterParcelId++,
+      position: {
+        x: SCREW_ORIGIN.x + cos * localX - sin * localY,
+        y: SCREW_ORIGIN.y + sin * localX + cos * localY
+      },
+      previousPosition: null,
+      velocity: { x: 0, y: 0 },
+      acceleration: { x: 0, y: 0 },
+      force: { x: 0, y: 0 },
+      mass: 0.035,
+      volume: PARCEL_VOLUME,
+      radius: 4,
+      liftingState: 'lifting',
+      supportedBy: 'screw-blade',
+      age: 0
+    };
   }
 }

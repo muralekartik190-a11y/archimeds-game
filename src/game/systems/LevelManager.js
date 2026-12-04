@@ -51,6 +51,7 @@ export class LevelManager {
     this.state.screwPumpLoadTorque = 0.14;
     this.state.screwPumpAccumulator = 0;
     this.state.waterParcels = [];
+    this.state.nextWaterParcelId = 1;
     this.state.lowerWaterLevel = 0.82;
     this.state.upperWaterLevel = 0.2;
     this.state.windWheelAngularVelocity = 0;

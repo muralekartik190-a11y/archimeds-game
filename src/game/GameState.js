@@ -16,6 +16,7 @@ export class GameState {
     this.screwPumpLoadTorque = 0.14;
     this.screwPumpAccumulator = 0;
     this.waterParcels = [];
+    this.nextWaterParcelId = 1;
     this.lowerWaterLevel = 0.82;
     this.upperWaterLevel = 0.2;
     this.windWheelAngle = -5 * Math.PI / 16;

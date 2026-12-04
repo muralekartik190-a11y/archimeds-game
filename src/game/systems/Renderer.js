@@ -525,21 +525,27 @@ export class Renderer {
   drawWaterParcels(ctx, colors) {
     if (this.state.waterParcels.length === 0) return;
     ctx.save();
-    ctx.translate(700, 360);
-    ctx.rotate(-.35);
     for (const parcel of this.state.waterParcels) {
-      const progress = Math.max(0, Math.min(1, parcel.progress));
-      const phase = this.state.screwAngle - progress * Math.PI * 6;
-      const x = Math.sin(phase) * 10;
-      const y = 68 - progress * 136;
+      const { x, y } = parcel.position;
+      const radius = parcel.radius;
       ctx.fillStyle = colors.water;
       ctx.beginPath();
-      ctx.ellipse(x, y, 4, 6, 0, 0, Math.PI * 2);
+      ctx.moveTo(x, y - radius * 1.4);
+      ctx.bezierCurveTo(
+        x + radius * 1.4, y - radius * .4,
+        x + radius * .9, y + radius,
+        x, y + radius
+      );
+      ctx.bezierCurveTo(
+        x - radius * .9, y + radius,
+        x - radius * 1.4, y - radius * .4,
+        x, y - radius * 1.4
+      );
       ctx.fill();
       ctx.strokeStyle = 'rgba(239, 251, 220, .8)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.ellipse(x - 1, y - 1, 1, 2, 0, 0, Math.PI * 2);
+      ctx.ellipse(x - radius * .3, y - radius * .25, radius * .2, radius * .35, -.25, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
