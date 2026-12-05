@@ -17,12 +17,17 @@ export class GameState {
     this.screwPumpAccumulator = 0;
     this.pumpStalled = false;
     this.pumpStallWarning = false;
+    this.pumpStallArmed = false;
     this.pumpStallTimer = 0;
     this.pumpStallRisk = 0;
     this.pumpRecoveryTimer = 0;
     this.deliveredWaterParcels = 0;
     this.requiredWaterParcels = 0;
     this.levelComplete = false;
+    this.levelFailed = false;
+    this.levelTimeLimit = 0;
+    this.levelTimeRemaining = 0;
+    this.mechanicalResistance = 0;
     this.tutorialStep = 0;
     this.waterParcels = [];
     this.nextWaterParcelId = 1;
@@ -48,6 +53,7 @@ export class GameState {
     this.waterLevel = 0;
     this.mirrorAngle = 0;
     this.mirrorAngleStep = 0;
+    this.mirrorWindAlignment = 1;
     this.mirrorPanelsByLevel = Array.from({ length: 5 }, () => ({
       angleStep: 0,
       angle: 0,

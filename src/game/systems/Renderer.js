@@ -1,4 +1,8 @@
-import { MIRROR_PANEL, MIRROR_SWITCH } from './MirrorSystem.js';
+import {
+  MIRROR_PANEL,
+  MIRROR_SWITCH,
+  WIND_MIRROR_LEVEL_INDEX
+} from './MirrorSystem.js';
 
 const PALETTE = {
   ink: '#f0dfbd',
@@ -157,6 +161,14 @@ export class Renderer {
     ctx.fillStyle = this.state.screwPumpFlowRate > 0 ? '#fff0d3' : 'rgba(255, 239, 210, .68)';
     ctx.font = '9px "DM Mono", monospace';
     ctx.fillText(this.state.screwPumpFlowRate > 0 ? 'LIFTING' : 'STANDBY', 904, 128);
+    if (this.state.levelTimeLimit > 0) {
+      ctx.fillStyle = this.state.levelFailed ? '#ff8b69' : 'rgba(255, 239, 210, .82)';
+      ctx.fillText(
+        this.state.levelFailed ? 'TIME EXPIRED' : `TIME  ${Math.ceil(this.state.levelTimeRemaining)}s`,
+        904,
+        154
+      );
+    }
     ctx.textAlign = 'left';
     this.drawWindIndicator(ctx);
   }
@@ -232,7 +244,9 @@ export class Renderer {
     this.drawGround(ctx, colors);
     this.drawParticles(ctx, level.scene, time);
     this.drawAnnotation(ctx, colors);
-    if (level.scene === 'mirror') this.drawMirrorSystem(ctx);
+    if (level.scene === 'mirror' || this.state.levelIndex === WIND_MIRROR_LEVEL_INDEX) {
+      this.drawMirrorSystem(ctx);
+    }
 
     ctx.restore();
     ctx.strokeStyle = 'rgba(255, 232, 190, .32)';
@@ -699,6 +713,16 @@ export class Renderer {
     const angleLabel = `${String(degrees).padStart(3, '0')}°`;
 
     ctx.save();
+    if (this.state.levelIndex === WIND_MIRROR_LEVEL_INDEX) {
+      ctx.strokeStyle = `rgba(255, 229, 164, ${0.2 + this.state.mirrorWindAlignment * 0.65})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(x + 13, y - 3);
+      ctx.lineTo(780, 253);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.strokeStyle = '#63462f';
     ctx.lineWidth = 5;
     ctx.beginPath();
@@ -755,7 +779,10 @@ export class Renderer {
     ctx.fillStyle = '#fff0d3';
     ctx.font = '8px "DM Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(`MIRROR ${angleLabel}`, x, y - 25);
+    const mirrorLabel = this.state.levelIndex === WIND_MIRROR_LEVEL_INDEX
+      ? `MIRROR ${angleLabel} · WIND ${Math.round(this.state.mirrorWindAlignment * 100)}%`
+      : `MIRROR ${angleLabel}`;
+    ctx.fillText(mirrorLabel, x, y - 25);
     ctx.fillStyle = 'rgba(255, 240, 212, .82)';
     ctx.fillText('SWITCH · M', switchCenterX, MIRROR_SWITCH.y + MIRROR_SWITCH.height + 13);
     ctx.restore();
@@ -903,6 +930,27 @@ export class Renderer {
       ];
       ctx.fillStyle = this.state.levelComplete ? '#d3e2aa' : 'rgba(255, 239, 210, .9)';
       ctx.fillText(lessons[this.state.tutorialStep], 480, 500);
+    } else if (this.state.requiredWaterParcels > 0) {
+      const message = this.state.levelFailed
+        ? 'TIME EXPIRED — SELECT LEVEL 2 TO RETRY'
+        : this.state.levelComplete
+          ? 'ALL PARCELS DELIVERED — CHALLENGE COMPLETE'
+          : 'M / SWITCH  ·  ROTATE MIRROR 45° TO ALIGN THE WIND';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = this.state.levelFailed ? '#ff9b78' : 'rgba(255, 239, 210, .9)';
+      ctx.fillText(message, 480, 500);
+      ctx.textAlign = 'left';
+      ctx.fillText(
+        `A/D OR DRAG  ·  MAINTAIN ROTATION  ·  LOAD +${this.state.mechanicalResistance.toFixed(2)}`,
+        56,
+        535
+      );
+      ctx.textAlign = 'right';
+      ctx.fillText(
+        `CISTERN  ${this.state.deliveredWaterParcels}/${this.state.requiredWaterParcels}  ·  ${Math.ceil(this.state.levelTimeRemaining)}s`,
+        904,
+        535
+      );
     } else {
       ctx.fillText('SELECT A PLATE TO EXPLORE', 904, 535);
       ctx.textAlign = 'left';

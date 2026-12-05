@@ -1,6 +1,8 @@
 export const MIRROR_LEVEL_INDEX = 2;
+export const WIND_MIRROR_LEVEL_INDEX = 1;
 export const MIRROR_PANEL = { x: 520, y: 318 };
 export const MIRROR_SWITCH = { x: 499, y: 348, width: 42, height: 24 };
+const MIRROR_LEVELS = [WIND_MIRROR_LEVEL_INDEX, MIRROR_LEVEL_INDEX];
 
 const ROTATION_STEP = Math.PI / 4;
 const ROTATION_DURATION = 0.28;
@@ -9,7 +11,7 @@ const EPSILON = 1e-8;
 export class MirrorSystem {
   update(deltaTime, state, controls = {}) {
     const panel = state.mirrorPanelsByLevel[state.levelIndex];
-    if (state.levelIndex !== MIRROR_LEVEL_INDEX) {
+    if (!MIRROR_LEVELS.includes(state.levelIndex)) {
       state.mirrorAngle = panel.angle;
       state.mirrorAngleStep = panel.angleStep;
       return;

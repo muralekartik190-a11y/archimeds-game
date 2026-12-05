@@ -67,18 +67,19 @@ export class Game {
   }
 
   update(deltaTime, controls) {
+    this.levels.update(deltaTime);
     if (controls.collisionDebugToggle) {
       this.state.collisionDebug = !this.state.collisionDebug;
     }
     this.crank.update(deltaTime, controls, this.state);
-    this.wind.update(deltaTime, this.state);
     const previousCrankAngle = this.state.crankAngle;
     const previousScrewAngle = this.state.screwAngle;
+    this.mirror.update(deltaTime, this.state, controls);
+    this.wind.update(deltaTime, this.state);
     this.physics.update(deltaTime, this.state);
     const nextCrankAngle = this.state.crankAngle;
     const nextScrewAngle = this.state.screwAngle;
     this.screwPump.update(deltaTime, this.state);
-    this.mirror.update(deltaTime, this.state, controls);
     this.collisions.beginFrame();
     if (deltaTime > 0) {
       const stepCount = Math.ceil(deltaTime / MAX_WATER_STEP);

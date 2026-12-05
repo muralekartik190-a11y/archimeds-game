@@ -127,7 +127,7 @@ export class CollisionSystem {
       this.resolvePipeWalls(parcel);
       this.resolveCisternWalls(parcel);
 
-      if (this.transferToCistern(parcel, state)) {
+      if (!state.levelFailed && this.transferToCistern(parcel, state)) {
         state.upperWaterLevel = Math.min(1, state.upperWaterLevel + parcel.volume);
         parcel.liftingState = 'delivered';
         if (state.requiredWaterParcels > 0) {

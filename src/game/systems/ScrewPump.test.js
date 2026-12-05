@@ -7,9 +7,13 @@ test('low crank momentum warns before stalling and sustained rotation recovers t
   const state = new GameState();
   const pump = new ScrewPump();
   state.levelIndex = 1;
-  state.screwAngularVelocity = 0.5;
   state.windLull = true;
 
+  state.screwAngularVelocity = 1.4;
+  pump.update(0.1, state);
+  assert.equal(state.pumpStallWarning, false);
+
+  state.screwAngularVelocity = 0.5;
   pump.update(0.1, state);
   assert.equal(state.pumpStallWarning, true);
   assert.equal(state.pumpStalled, false);
@@ -34,5 +38,6 @@ test('the tutorial pump does not accumulate stall risk', () => {
   for (let frame = 0; frame < 60; frame += 1) pump.update(0.1, state);
   assert.equal(state.pumpStalled, false);
   assert.equal(state.pumpStallWarning, false);
+  assert.equal(state.pumpStallArmed, false);
   assert.equal(state.pumpStallRisk, 0);
 });

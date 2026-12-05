@@ -16,6 +16,7 @@ const SCREW_PHASE_PER_PIXEL = 0.11;
 const STALL_THRESHOLDS = [Infinity, 0.82, 0.9, 0.98, 1.06];
 const STALL_GRACE_SECONDS = [Infinity, 2.8, 2.3, 1.9, 1.5];
 const RECOVERY_SECONDS = 0.35;
+const LEVEL_TWO_RESISTANCE = 0.42;
 
 export class ScrewPump {
   update(deltaTime, state) {
@@ -34,26 +35,33 @@ export class ScrewPump {
           state.pumpStallTimer = 0;
           state.pumpRecoveryTimer = 0;
         }
-      } else if (speed < stallThreshold) {
+      } else if (speed >= stallThreshold + 0.4) {
+        state.pumpStallArmed = true;
+      } else if (state.pumpStallArmed && speed < stallThreshold) {
         state.pumpStallTimer += deltaTime * (state.windLull ? 1.8 : 1);
         if (state.pumpStallTimer >= stallGrace) state.pumpStalled = true;
-      } else {
+      } else if (state.pumpStallArmed) {
         state.pumpStallTimer = Math.max(0, state.pumpStallTimer - deltaTime * 1.5);
       }
       state.pumpStallRisk = Math.min(1, state.pumpStallTimer / stallGrace);
-      state.pumpStallWarning = !state.pumpStalled
+      state.pumpStallWarning = state.pumpStallArmed
+        && !state.pumpStalled
         && (state.pumpStallTimer > 0 || speed < stallThreshold + 0.4);
     } else {
       state.pumpStallTimer = 0;
       state.pumpStallRisk = 0;
       state.pumpStallWarning = false;
+      state.pumpStallArmed = false;
       state.pumpStalled = false;
       state.pumpRecoveryTimer = 0;
     }
 
     const reservedUpperWater = state.upperWaterLevel + state.waterParcels.length * PARCEL_VOLUME;
-    const objectiveComplete = state.requiredWaterParcels > 0
-      && state.deliveredWaterParcels >= state.requiredWaterParcels;
+    const objectiveComplete = state.levelFailed
+      || (state.requiredWaterParcels > 0
+        && state.deliveredWaterParcels >= state.requiredWaterParcels);
+    const mechanicalResistance = state.levelIndex === 1 ? LEVEL_TWO_RESISTANCE : 0;
+    state.mechanicalResistance = mechanicalResistance;
     const parcelLimit = getParcelLimit(state);
     const hasCapacity = !objectiveComplete
       && state.lowerWaterLevel >= PARCEL_VOLUME
@@ -67,7 +75,7 @@ export class ScrewPump {
       ? Math.min(MAX_FLOW_RATE, Math.max(0, speed - MIN_PUMP_SPEED) * FLOW_PER_RADIAN)
       : 0;
     state.screwPumpLoadTorque = state.screwPumpActive
-      ? OPERATING_LOAD + state.upperWaterLevel * 0.35
+      ? OPERATING_LOAD + state.upperWaterLevel * 0.35 + mechanicalResistance
       : BEARING_LOAD;
 
     for (const parcel of state.waterParcels) {
@@ -91,6 +99,7 @@ export class ScrewPump {
       || reservedUpperWater >= 1
       || (state.requiredWaterParcels > 0
         && state.deliveredWaterParcels >= state.requiredWaterParcels)
+      || state.levelFailed
       || state.waterParcels.length >= parcelLimit) {
       return;
     }

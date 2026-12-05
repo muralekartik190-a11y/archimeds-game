@@ -58,6 +58,21 @@ test('Level 1 wind stays calm and advanced studies include near-zero-wind lulls'
   assert.ok(state.windMechanicalAssist < 0.01);
 });
 
+test('rotating the Level 2 mirror changes wind assistance toward its target', () => {
+  const state = new GameState();
+  const wind = new WindSystem();
+  state.levelIndex = 1;
+  state.elapsedTime = 0;
+
+  wind.update(0, state);
+  const unalignedAssistance = state.windMechanicalAssist;
+  state.mirrorAngle = Math.PI / 4;
+  wind.update(0, state);
+
+  assert.ok(state.mirrorWindAlignment > 0.9);
+  assert.ok(state.windMechanicalAssist > unalignedAssistance);
+});
+
 test('wind direction and gust pattern vary across time and levels', () => {
   const state = new GameState();
   const wind = new WindSystem();

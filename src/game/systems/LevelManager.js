@@ -1,6 +1,6 @@
 const LEVELS = [
   { title: 'The First Lift', subtitle: 'A mechanical tutorial', scene: 'lift', color: '#b58e63', requiredWaterParcels: 1 },
-  { title: 'A Thirsty Garden', subtitle: 'An irrigation study', scene: 'garden', color: '#83a398' },
+  { title: 'A Thirsty Garden', subtitle: 'A wind-momentum challenge', scene: 'garden', color: '#83a398', requiredWaterParcels: 3, timeLimit: 75 },
   { title: 'Sun in a Dish', subtitle: 'A reflection study', scene: 'mirror', color: '#d3a66d' },
   { title: 'The Patient Wind', subtitle: 'A sail study', scene: 'wind', color: '#9eafba' },
   { title: 'The Great Exchange', subtitle: 'A compound study', scene: 'exchange', color: '#bf8971' }
@@ -39,6 +39,12 @@ export class LevelManager {
   select(index) {
     if (!Number.isInteger(index) || index < 0 || index >= LEVELS.length) return;
     this.state.levelIndex = index;
+    this.state.elapsedTime = 0;
+    this.state.levelTimeLimit = LEVELS[index].timeLimit ?? 0;
+    this.state.levelTimeRemaining = this.state.levelTimeLimit;
+    this.state.levelFailed = false;
+    this.state.mechanicalResistance = 0;
+    this.state.mirrorWindAlignment = 1;
     this.state.crankAngle = -Math.PI / 4;
     this.state.crankRotation = -Math.PI / 4;
     this.state.crankAngularVelocity = 0;
@@ -52,6 +58,7 @@ export class LevelManager {
     this.state.screwPumpAccumulator = 0;
     this.state.pumpStalled = false;
     this.state.pumpStallWarning = false;
+    this.state.pumpStallArmed = false;
     this.state.pumpStallTimer = 0;
     this.state.pumpStallRisk = 0;
     this.state.pumpRecoveryTimer = 0;
@@ -77,6 +84,18 @@ export class LevelManager {
     if (!pointer.pressed) return;
     const index = Math.floor((pointer.x - 56) / 174);
     if (pointer.y >= 542 && pointer.y <= 576) this.select(index);
+  }
+
+  update(deltaTime) {
+    if (this.state.levelTimeLimit <= 0
+      || this.state.levelComplete
+      || this.state.levelFailed
+      || deltaTime <= 0) {
+      return;
+    }
+
+    this.state.levelTimeRemaining = Math.max(0, this.state.levelTimeRemaining - deltaTime);
+    if (this.state.levelTimeRemaining === 0) this.state.levelFailed = true;
   }
 
   refresh() {

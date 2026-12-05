@@ -1,6 +1,9 @@
+import { WIND_MIRROR_LEVEL_INDEX } from './MirrorSystem.js';
+
 const MAX_WIND_TORQUE = 4.2;
 const MAX_WIND_RESISTANCE = 1.1;
 const WARNING_LEAD_TIME = 3;
+const WIND_MIRROR_TARGET_ANGLE = Math.atan2(253 - 318, 780 - 520);
 const WIND_PATTERNS = [
   {
     calmDuration: 7, riseDuration: 2, gustDuration: 3, fadeDuration: 2,
@@ -40,6 +43,7 @@ export class WindSystem {
       state.windDirection = 0.12 + 0.08 * Math.sin(state.elapsedTime * 0.12);
       state.windStrength = 0.2;
       state.windMechanicalAssist = 0.7;
+      state.mirrorWindAlignment = 1;
       state.windTorque = state.windStrength * state.windMechanicalAssist
         * MAX_WIND_TORQUE * Math.cos(state.windDirection);
       state.windResistanceTorque = 0;
@@ -88,12 +92,20 @@ export class WindSystem {
       windLull = true;
     }
 
-    state.windMechanicalAssist = clamp(strength / pattern.peakStrength, 0, 1);
     const directionWave = pattern.directionSwing
       * Math.sin(state.elapsedTime * pattern.directionRate + pattern.directionPhase);
     state.windDirection = normalizeAngle(
       pattern.direction + directionWave + pattern.gustDirectionShift * gustEnvelope
     );
+    const reflectedDirectionError = 2 * state.mirrorAngle
+      - (state.windDirection + WIND_MIRROR_TARGET_ANGLE);
+    state.mirrorWindAlignment = state.levelIndex === WIND_MIRROR_LEVEL_INDEX
+      ? clamp(Math.cos(reflectedDirectionError), 0, 1)
+      : 1;
+    const mirrorAssist = state.levelIndex === WIND_MIRROR_LEVEL_INDEX
+      ? 0.25 + 0.75 * state.mirrorWindAlignment
+      : 1;
+    state.windMechanicalAssist = clamp(strength / pattern.peakStrength, 0, 1) * mirrorAssist;
     state.windStrength = strength;
     state.windGustState = gustState;
     state.windGustPhase = cycleTime / cycleDuration;

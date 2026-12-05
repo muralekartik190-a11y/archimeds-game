@@ -24,6 +24,23 @@ test('one switch toggle animates to exactly one 45-degree orientation', () => {
   assert.equal(state.mirrorPanelsByLevel[MIRROR_LEVEL_INDEX].queuedSteps, 0);
 });
 
+test('Level 2 mirror switch advances by exactly 45 degrees', () => {
+  const state = new GameState();
+  const mirror = new MirrorSystem();
+  state.levelIndex = 1;
+  const pointer = {
+    pressed: true,
+    x: MIRROR_SWITCH.x + MIRROR_SWITCH.width / 2,
+    y: MIRROR_SWITCH.y + MIRROR_SWITCH.height / 2
+  };
+
+  mirror.update(0, state, { pointer });
+  mirror.update(0.28, state);
+
+  assert.equal(state.mirrorAngleStep, 1);
+  assert.equal(state.mirrorAngle, Math.PI / 4);
+});
+
 test('rapid valid toggles queue one 45-degree movement each', () => {
   const state = createMirrorState();
   const mirror = new MirrorSystem();
