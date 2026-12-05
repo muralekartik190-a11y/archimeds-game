@@ -50,11 +50,12 @@ const SCENES = {
 };
 
 export class Renderer {
-  constructor(canvas, state, levels) {
+  constructor(canvas, state, levels, collisions) {
     this.canvas = canvas;
     this.context = canvas.getContext('2d');
     this.state = state;
     this.levels = levels;
+    this.collisions = collisions;
     if (!this.context) throw new Error('A 2D canvas rendering context is required.');
   }
 
@@ -66,6 +67,41 @@ export class Renderer {
     this.drawScene(ctx);
     this.drawFooter(ctx);
     this.drawCrank(ctx, state.crankAngle);
+    if (state.collisionDebug) this.drawCollisionDebug(ctx);
+  }
+
+  drawCollisionDebug(ctx) {
+    const geometry = this.collisions.getDebugGeometry(this.state);
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255, 91, 82, .88)';
+    ctx.fillStyle = 'rgba(255, 91, 82, .12)';
+    for (const [start, end] of geometry.segments) {
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(end.x, end.y);
+      ctx.stroke();
+    }
+    for (const rectangle of geometry.rectangles) {
+      ctx.strokeRect(rectangle.left, rectangle.top, rectangle.width, rectangle.height);
+    }
+    for (const circle of geometry.circles) {
+      ctx.beginPath();
+      ctx.arc(circle.x, circle.y, circle.radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#fff4a8';
+    ctx.fillStyle = '#fff4a8';
+    for (const contact of geometry.contacts) {
+      ctx.beginPath();
+      ctx.arc(contact.point.x, contact.point.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(contact.point.x, contact.point.y);
+      ctx.lineTo(contact.point.x + contact.normal.x * 14, contact.point.y + contact.normal.y * 14);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   drawBackground(ctx) {

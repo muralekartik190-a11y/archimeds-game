@@ -16,7 +16,9 @@ Then open [http://localhost:8000](http://localhost:8000) in a modern browser.
 
 - Select studies with the on-page list, canvas plate markers, or number keys `1`–`5`.
 - Turn the crank by dragging its handle, with `A` / `D` or the left / right arrow keys.
+- Press `C` to toggle collision debug visualization.
 - Water climbs the screw only while it turns forward above its operating speed.
+- Run collision regression tests with `node --test src/game/systems/CollisionSystem.test.js`.
 
 ## Structure
 
@@ -24,5 +26,6 @@ Then open [http://localhost:8000](http://localhost:8000) in a modern browser.
 - `src/game/GameState.js` holds shared game state.
 - `src/game/InputManager.js` translates keyboard and pointer events into frame input.
 - `src/game/systems/` contains the physics, mechanism, level, HUD, and rendering modules.
+- `CollisionSystem.js` handles water/mechanism contacts; moving obstacles and water are checked in short substeps to prevent tunneling.
 
 The five study configurations, presentation, fixed-step drive-train physics, and speed-dependent screw-pump water lifting are in place. Puzzle objectives and more complete water-transfer gameplay remain for a later phase.

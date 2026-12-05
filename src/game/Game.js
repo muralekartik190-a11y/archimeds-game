@@ -11,6 +11,8 @@ import { LevelManager } from './systems/LevelManager.js';
 import { HUD } from './systems/HUD.js';
 import { Renderer } from './systems/Renderer.js';
 
+const MAX_WATER_STEP = 1 / 120;
+
 export class Game {
   constructor(canvas, levelList) {
     this.canvas = canvas;
@@ -25,7 +27,7 @@ export class Game {
     this.collisions = new CollisionSystem();
     this.levels = new LevelManager(levelList, this.state);
     this.hud = new HUD(this.state);
-    this.renderer = new Renderer(canvas, this.state, this.levels);
+    this.renderer = new Renderer(canvas, this.state, this.levels, this.collisions);
     this.lastFrameTime = 0;
     this.animationFrame = 0;
     this.running = false;
@@ -62,13 +64,38 @@ export class Game {
   }
 
   update(deltaTime, controls) {
+    if (controls.collisionDebugToggle) {
+      this.state.collisionDebug = !this.state.collisionDebug;
+    }
     this.crank.update(deltaTime, controls, this.state);
     this.wind.update(deltaTime, this.state);
+    const previousCrankAngle = this.state.crankAngle;
+    const previousScrewAngle = this.state.screwAngle;
     this.physics.update(deltaTime, this.state);
+    const nextCrankAngle = this.state.crankAngle;
+    const nextScrewAngle = this.state.screwAngle;
     this.screwPump.update(deltaTime, this.state);
-    this.water.update(deltaTime, this.state);
     this.mirror.update(deltaTime, this.state);
-    this.collisions.update(deltaTime, this.state);
+    this.collisions.beginFrame();
+    if (deltaTime > 0) {
+      const stepCount = Math.ceil(deltaTime / MAX_WATER_STEP);
+      const step = deltaTime / stepCount;
+      for (let i = 0; i < stepCount; i++) {
+        const progress = (i + 1) / stepCount;
+        this.state.crankAngle = interpolateAngle(previousCrankAngle, nextCrankAngle, progress);
+        this.state.screwAngle = interpolateAngle(previousScrewAngle, nextScrewAngle, progress);
+        this.water.update(step, this.state);
+        this.collisions.update(step, this.state);
+      }
+      this.state.crankAngle = nextCrankAngle;
+      this.state.screwAngle = nextScrewAngle;
+    }
     this.hud.update(deltaTime, this.state);
   }
+}
+
+function interpolateAngle(start, end, progress) {
+  const delta = Math.atan2(Math.sin(end - start), Math.cos(end - start));
+  const angle = start + delta * progress;
+  return Math.atan2(Math.sin(angle), Math.cos(angle));
 }

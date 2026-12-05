@@ -25,6 +25,7 @@ export class GameState {
     this.windTorque = 0;
     this.pinionAngle = 3 * Math.PI / 7;
     this.paused = false;
+    this.collisionDebug = false;
     this.bodies = [];
     this.waterLevel = 0;
     this.mirrorAngle = 0;

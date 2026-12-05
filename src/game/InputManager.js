@@ -35,7 +35,7 @@ export class InputManager {
 
   handleKeyDown(event) {
     const key = event.key.toLowerCase();
-    if (['arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
+    if (['arrowleft', 'arrowright', ' ', 'c'].includes(key)) event.preventDefault();
     if (!this.keysDown.has(key)) this.pressedKeys.add(key);
     this.keysDown.add(key);
   }
@@ -101,6 +101,7 @@ export class InputManager {
       crankDragging: this.pointer.crankDragging,
       crankDragDelta: this.crankDragDelta,
       levelSelection,
+      collisionDebugToggle: this.pressedKeys.has('c'),
       pointer: { ...this.pointer }
     };
     this.pressedKeys.clear();
