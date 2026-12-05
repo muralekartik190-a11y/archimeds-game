@@ -15,6 +15,15 @@ export class GameState {
     this.screwPumpFlowRate = 0;
     this.screwPumpLoadTorque = 0.14;
     this.screwPumpAccumulator = 0;
+    this.pumpStalled = false;
+    this.pumpStallWarning = false;
+    this.pumpStallTimer = 0;
+    this.pumpStallRisk = 0;
+    this.pumpRecoveryTimer = 0;
+    this.deliveredWaterParcels = 0;
+    this.requiredWaterParcels = 0;
+    this.levelComplete = false;
+    this.tutorialStep = 0;
     this.waterParcels = [];
     this.nextWaterParcelId = 1;
     this.lowerWaterLevel = 0.82;
@@ -27,6 +36,8 @@ export class GameState {
     this.windDirection = 0;
     this.windGustState = 'calm';
     this.windGustPhase = 0;
+    this.windLull = false;
+    this.windMechanicalAssist = 0;
     this.windWarning = null;
     this.windWarningSeconds = 0;
     this.windFavorable = true;

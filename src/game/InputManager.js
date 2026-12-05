@@ -8,6 +8,7 @@ export class InputManager {
     this.keysDown = new Set();
     this.pressedKeys = new Set();
     this.pointer = { x: 0, y: 0, down: false, pressed: false, crankDragging: false };
+    this.onUserGesture = null;
     this.crankDragAngle = 0;
     this.crankDragDelta = 0;
     this.handleKeyDown = this.handleKeyDown.bind(this);
@@ -36,7 +37,10 @@ export class InputManager {
   handleKeyDown(event) {
     const key = event.key.toLowerCase();
     if (['arrowleft', 'arrowright', ' ', 'c'].includes(key)) event.preventDefault();
-    if (!this.keysDown.has(key)) this.pressedKeys.add(key);
+    if (!this.keysDown.has(key)) {
+      this.pressedKeys.add(key);
+      this.onUserGesture?.();
+    }
     this.keysDown.add(key);
   }
 
@@ -64,6 +68,7 @@ export class InputManager {
 
   handlePointerDown(event) {
     if (event.button !== 0) return;
+    this.onUserGesture?.();
     this.updatePointerPosition(event);
     this.pointer.down = true;
     this.pointer.pressed = true;

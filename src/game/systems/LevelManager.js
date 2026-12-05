@@ -1,5 +1,5 @@
 const LEVELS = [
-  { title: 'The First Lift', subtitle: 'A counterweight study', scene: 'lift', color: '#b58e63' },
+  { title: 'The First Lift', subtitle: 'A mechanical tutorial', scene: 'lift', color: '#b58e63', requiredWaterParcels: 1 },
   { title: 'A Thirsty Garden', subtitle: 'An irrigation study', scene: 'garden', color: '#83a398' },
   { title: 'Sun in a Dish', subtitle: 'A reflection study', scene: 'mirror', color: '#d3a66d' },
   { title: 'The Patient Wind', subtitle: 'A sail study', scene: 'wind', color: '#9eafba' },
@@ -25,7 +25,7 @@ export class LevelManager {
       this.levelList.append(button);
       return button;
     });
-    this.refresh();
+    this.select(this.state.levelIndex);
   }
 
   getCurrentLevel() {
@@ -50,6 +50,15 @@ export class LevelManager {
     this.state.screwPumpFlowRate = 0;
     this.state.screwPumpLoadTorque = 0.14;
     this.state.screwPumpAccumulator = 0;
+    this.state.pumpStalled = false;
+    this.state.pumpStallWarning = false;
+    this.state.pumpStallTimer = 0;
+    this.state.pumpStallRisk = 0;
+    this.state.pumpRecoveryTimer = 0;
+    this.state.deliveredWaterParcels = 0;
+    this.state.requiredWaterParcels = LEVELS[index].requiredWaterParcels ?? 0;
+    this.state.levelComplete = false;
+    this.state.tutorialStep = 0;
     this.state.waterParcels = [];
     this.state.nextWaterParcelId = 1;
     this.state.lowerWaterLevel = 0.82;

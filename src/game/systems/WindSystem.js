@@ -6,45 +6,63 @@ const WIND_PATTERNS = [
     calmDuration: 7, riseDuration: 2, gustDuration: 3, fadeDuration: 2,
     calmStrength: 0.035, peakStrength: 0.48,
     direction: 0.08, directionSwing: 0.32, directionRate: 0.29, directionPhase: 0.2,
-    gustDirectionShift: 0.3, cycleOffset: 0
+    gustDirectionShift: 0.3, cycleOffset: 0, lullDuration: 3
   },
   {
     calmDuration: 4, riseDuration: 1.5, gustDuration: 4, fadeDuration: 2,
     calmStrength: 0.08, peakStrength: 0.82,
     direction: 1.05, directionSwing: 0.72, directionRate: 0.53, directionPhase: 1.1,
-    gustDirectionShift: 0.58, cycleOffset: 2.4
+    gustDirectionShift: 0.58, cycleOffset: 2.4, lullDuration: 3.5
   },
   {
     calmDuration: 6, riseDuration: 2, gustDuration: 2.5, fadeDuration: 2,
     calmStrength: 0.025, peakStrength: 0.68,
     direction: 2.35, directionSwing: 1.05, directionRate: 0.22, directionPhase: 2.4,
-    gustDirectionShift: -0.75, cycleOffset: 4.8
+    gustDirectionShift: -0.75, cycleOffset: 4.8, lullDuration: 4
   },
   {
     calmDuration: 3, riseDuration: 2.5, gustDuration: 5, fadeDuration: 2,
     calmStrength: 0.12, peakStrength: 1,
     direction: -0.18, directionSwing: 0.52, directionRate: 0.61, directionPhase: 3.2,
-    gustDirectionShift: 0.42, cycleOffset: 1.3
+    gustDirectionShift: 0.42, cycleOffset: 1.3, lullDuration: 4.5
   },
   {
     calmDuration: 4.5, riseDuration: 1, gustDuration: 2.5, fadeDuration: 3,
     calmStrength: 0.045, peakStrength: 0.76,
     direction: 2.9, directionSwing: 1.55, directionRate: 0.78, directionPhase: 4.1,
-    gustDirectionShift: 0.82, cycleOffset: 3.7
+    gustDirectionShift: 0.82, cycleOffset: 3.7, lullDuration: 5.5
   }
 ];
 
 export class WindSystem {
   update(_deltaTime, state) {
+    if (state.levelIndex === 0) {
+      state.windDirection = 0.12 + 0.08 * Math.sin(state.elapsedTime * 0.12);
+      state.windStrength = 0.2;
+      state.windMechanicalAssist = 0.7;
+      state.windTorque = state.windStrength * state.windMechanicalAssist
+        * MAX_WIND_TORQUE * Math.cos(state.windDirection);
+      state.windResistanceTorque = 0;
+      state.windFavorable = true;
+      state.windGustState = 'steady';
+      state.windGustPhase = 0;
+      state.windLull = false;
+      state.windWarning = null;
+      state.windWarningSeconds = 0;
+      return;
+    }
+
     const pattern = WIND_PATTERNS[state.levelIndex] ?? WIND_PATTERNS[0];
     const cycleDuration = pattern.calmDuration + pattern.riseDuration
-      + pattern.gustDuration + pattern.fadeDuration;
+      + pattern.gustDuration + pattern.fadeDuration + pattern.lullDuration;
     const cycleTime = (state.elapsedTime + pattern.cycleOffset) % cycleDuration;
     const riseEnd = pattern.calmDuration + pattern.riseDuration;
     const gustEnd = riseEnd + pattern.gustDuration;
+    const fadeEnd = gustEnd + pattern.fadeDuration;
     let strength = pattern.calmStrength;
     let gustEnvelope = 0;
     let gustState = 'calm';
+    let windLull = false;
 
     if (cycleTime < pattern.calmDuration) {
       gustState = 'calm';
@@ -59,13 +77,18 @@ export class WindSystem {
       const gustVariation = 0.035 * Math.sin(cycleTime * 2.3);
       strength = clamp(pattern.peakStrength * (1 + gustVariation), 0, 1);
       gustState = 'gust';
-    } else {
+    } else if (cycleTime < fadeEnd) {
       const fadeProgress = (cycleTime - gustEnd) / pattern.fadeDuration;
       gustEnvelope = 1 - smoothstep(fadeProgress);
       strength = interpolate(pattern.calmStrength, pattern.peakStrength, gustEnvelope);
       gustState = 'fading';
+    } else {
+      strength = 0.005;
+      gustState = 'lull';
+      windLull = true;
     }
 
+    state.windMechanicalAssist = clamp(strength / pattern.peakStrength, 0, 1);
     const directionWave = pattern.directionSwing
       * Math.sin(state.elapsedTime * pattern.directionRate + pattern.directionPhase);
     state.windDirection = normalizeAngle(
@@ -74,27 +97,30 @@ export class WindSystem {
     state.windStrength = strength;
     state.windGustState = gustState;
     state.windGustPhase = cycleTime / cycleDuration;
-    state.windTorque = strength * MAX_WIND_TORQUE * Math.cos(state.windDirection);
+    state.windLull = windLull;
+    state.windTorque = strength * state.windMechanicalAssist
+      * MAX_WIND_TORQUE * Math.cos(state.windDirection);
 
     const rotationDirection = Math.sign(state.crankAngularVelocity)
       || Math.sign(state.crankInputTorque)
       || Math.sign(state.windTorque);
     const windOpposesRotation = state.windTorque * rotationDirection < 0;
     state.windResistanceTorque = windOpposesRotation
-      ? strength * MAX_WIND_RESISTANCE * Math.abs(Math.cos(state.windDirection))
+      ? strength * state.windMechanicalAssist * MAX_WIND_RESISTANCE
+        * Math.abs(Math.cos(state.windDirection))
       : 0;
     state.windFavorable = !windOpposesRotation;
 
     const timeToGust = pattern.calmDuration - cycleTime;
-    const timeToCalm = cycleDuration - cycleTime;
+    const timeToLull = fadeEnd - cycleTime;
     state.windWarning = null;
     state.windWarningSeconds = 0;
     if (timeToGust > 0 && timeToGust <= WARNING_LEAD_TIME) {
       state.windWarning = 'GUST SOON';
       state.windWarningSeconds = timeToGust;
-    } else if (timeToCalm > 0 && timeToCalm <= WARNING_LEAD_TIME) {
-      state.windWarning = 'CALM SOON';
-      state.windWarningSeconds = timeToCalm;
+    } else if (timeToLull > 0 && timeToLull <= WARNING_LEAD_TIME) {
+      state.windWarning = 'LULL SOON';
+      state.windWarningSeconds = timeToLull;
     }
   }
 }

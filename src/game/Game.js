@@ -10,11 +10,12 @@ import { CollisionSystem } from './systems/CollisionSystem.js';
 import { LevelManager } from './systems/LevelManager.js';
 import { HUD } from './systems/HUD.js';
 import { Renderer } from './systems/Renderer.js';
+import { AudioSystem } from './systems/AudioSystem.js';
 
 const MAX_WATER_STEP = 1 / 120;
 
 export class Game {
-  constructor(canvas, levelList) {
+  constructor(canvas, levelList, statusElement) {
     this.canvas = canvas;
     this.state = new GameState();
     this.input = new InputManager(canvas);
@@ -26,8 +27,10 @@ export class Game {
     this.wind = new WindSystem();
     this.collisions = new CollisionSystem();
     this.levels = new LevelManager(levelList, this.state);
-    this.hud = new HUD(this.state);
+    this.hud = new HUD(this.state, statusElement);
     this.renderer = new Renderer(canvas, this.state, this.levels, this.collisions);
+    this.audio = new AudioSystem();
+    this.input.onUserGesture = () => this.audio.enable();
     this.lastFrameTime = 0;
     this.animationFrame = 0;
     this.running = false;
@@ -91,6 +94,7 @@ export class Game {
       this.state.screwAngle = nextScrewAngle;
     }
     this.hud.update(deltaTime, this.state);
+    this.audio.update(this.state);
   }
 }
 

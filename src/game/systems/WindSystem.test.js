@@ -7,32 +7,55 @@ import { WindSystem } from './WindSystem.js';
 test('wind follows calm, warning, rising, gust, and fading phases', () => {
   const state = new GameState();
   const wind = new WindSystem();
+  state.levelIndex = 1;
 
   state.elapsedTime = 0;
   wind.update(0, state);
   assert.equal(state.windGustState, 'calm');
-  assert.equal(state.windWarning, null);
+  assert.equal(state.windWarning, 'GUST SOON');
   const calmStrength = state.windStrength;
 
-  state.elapsedTime = 6;
+  state.elapsedTime = 1.5;
   wind.update(0, state);
   assert.equal(state.windWarning, 'GUST SOON');
   assert.ok(state.windWarningSeconds > 0 && state.windWarningSeconds <= 3);
 
-  state.elapsedTime = 8;
+  state.elapsedTime = 2.2;
   wind.update(0, state);
   assert.equal(state.windGustState, 'rising');
   assert.ok(state.windStrength > calmStrength);
 
-  state.elapsedTime = 10;
+  state.elapsedTime = 4;
   wind.update(0, state);
   assert.equal(state.windGustState, 'gust');
   assert.ok(state.windStrength > 0.4);
 
-  state.elapsedTime = 12.5;
+  state.elapsedTime = 8;
   wind.update(0, state);
   assert.equal(state.windGustState, 'fading');
-  assert.equal(state.windWarning, 'CALM SOON');
+  assert.equal(state.windWarning, 'LULL SOON');
+});
+
+test('Level 1 wind stays calm and advanced studies include near-zero-wind lulls', () => {
+  const state = new GameState();
+  const wind = new WindSystem();
+
+  for (const elapsedTime of [0, 10, 100]) {
+    state.elapsedTime = elapsedTime;
+    wind.update(0, state);
+    assert.equal(state.windGustState, 'steady');
+    assert.equal(state.windLull, false);
+    assert.equal(state.windWarning, null);
+    assert.equal(state.windStrength, 0.2);
+  }
+
+  state.levelIndex = 1;
+  state.elapsedTime = 9.2;
+  wind.update(0, state);
+  assert.equal(state.windLull, true);
+  assert.equal(state.windGustState, 'lull');
+  assert.ok(state.windStrength < 0.01);
+  assert.ok(state.windMechanicalAssist < 0.01);
 });
 
 test('wind direction and gust pattern vary across time and levels', () => {

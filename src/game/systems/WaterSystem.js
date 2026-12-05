@@ -1,8 +1,6 @@
 import { MIN_PUMP_SPEED } from './ScrewPump.js';
 
 const GRAVITY = 360;
-const LIFT_RESPONSE = 6;
-const MAX_LIFT_ACCELERATION = 720;
 const MAX_LIFT_SPEED = 56;
 const SCREW_AXIS = { x: -0.333, y: -0.943 };
 
@@ -18,23 +16,21 @@ export class WaterSystem {
       let forceY = parcel.mass * GRAVITY;
       if (parcel.liftingState === 'lifting'
         && state.screwPumpActive
+        && parcel.supportedBy === 'screw-blade'
         && state.screwAngularVelocity > MIN_PUMP_SPEED) {
-        const speedAlongScrew = parcel.velocity.x * SCREW_AXIS.x
-          + parcel.velocity.y * SCREW_AXIS.y;
         const targetSpeed = Math.min(
           MAX_LIFT_SPEED,
           (state.screwAngularVelocity - MIN_PUMP_SPEED) * 12
         );
-        const liftAcceleration = Math.max(
-          0,
-          Math.min(
-            MAX_LIFT_ACCELERATION,
-            GRAVITY * -SCREW_AXIS.y + (targetSpeed - speedAlongScrew) * LIFT_RESPONSE
-          )
-        );
-        const liftForce = parcel.mass * liftAcceleration;
-        forceX += liftForce * SCREW_AXIS.x;
-        forceY += liftForce * SCREW_AXIS.y;
+        parcel.velocity.x = SCREW_AXIS.x * targetSpeed;
+        parcel.velocity.y = SCREW_AXIS.y * targetSpeed;
+        parcel.position.x += parcel.velocity.x * deltaTime;
+        parcel.position.y += parcel.velocity.y * deltaTime;
+        parcel.force.x = 0;
+        parcel.force.y = 0;
+        parcel.acceleration.x = 0;
+        parcel.acceleration.y = 0;
+        continue;
       }
 
       parcel.force.x = forceX;

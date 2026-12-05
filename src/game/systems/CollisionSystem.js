@@ -130,6 +130,10 @@ export class CollisionSystem {
       if (this.transferToCistern(parcel, state)) {
         state.upperWaterLevel = Math.min(1, state.upperWaterLevel + parcel.volume);
         parcel.liftingState = 'delivered';
+        if (state.requiredWaterParcels > 0) {
+          state.deliveredWaterParcels += 1;
+          state.levelComplete = state.deliveredWaterParcels >= state.requiredWaterParcels;
+        }
         state.waterParcels.splice(i, 1);
       }
     }
@@ -147,7 +151,7 @@ export class CollisionSystem {
       && state.screwAngularVelocity > 1.25
       && parcel.liftingState === 'lifting';
     const contactRadius = parcel.radius + BLADE_THICKNESS / 2;
-    const detectionRadius = powered ? parcel.radius + 11 : contactRadius;
+    const detectionRadius = powered ? parcel.radius + 3 : contactRadius;
     let contacted = false;
 
     for (let y = SCREW_MIN_Y; y < SCREW_MAX_Y; y += 4) {

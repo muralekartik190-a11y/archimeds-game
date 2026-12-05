@@ -13,17 +13,56 @@ const SCREW_ANGLE = -0.35;
 const SCREW_LOWER_Y = 68;
 const SCREW_RADIUS = 16;
 const SCREW_PHASE_PER_PIXEL = 0.11;
+const STALL_THRESHOLDS = [Infinity, 0.82, 0.9, 0.98, 1.06];
+const STALL_GRACE_SECONDS = [Infinity, 2.8, 2.3, 1.9, 1.5];
+const RECOVERY_SECONDS = 0.35;
 
 export class ScrewPump {
   update(deltaTime, state) {
     const speed = state.screwAngularVelocity;
+    const levelIndex = Math.max(0, Math.min(STALL_THRESHOLDS.length - 1, state.levelIndex));
+    const stallThreshold = STALL_THRESHOLDS[levelIndex];
+    const stallGrace = STALL_GRACE_SECONDS[levelIndex];
+    const recoveryThreshold = Math.max(MIN_PUMP_SPEED, stallThreshold + 0.45);
+    if (levelIndex > 0 && deltaTime > 0) {
+      if (state.pumpStalled) {
+        state.pumpRecoveryTimer = speed >= recoveryThreshold
+          ? state.pumpRecoveryTimer + deltaTime
+          : 0;
+        if (state.pumpRecoveryTimer >= RECOVERY_SECONDS) {
+          state.pumpStalled = false;
+          state.pumpStallTimer = 0;
+          state.pumpRecoveryTimer = 0;
+        }
+      } else if (speed < stallThreshold) {
+        state.pumpStallTimer += deltaTime * (state.windLull ? 1.8 : 1);
+        if (state.pumpStallTimer >= stallGrace) state.pumpStalled = true;
+      } else {
+        state.pumpStallTimer = Math.max(0, state.pumpStallTimer - deltaTime * 1.5);
+      }
+      state.pumpStallRisk = Math.min(1, state.pumpStallTimer / stallGrace);
+      state.pumpStallWarning = !state.pumpStalled
+        && (state.pumpStallTimer > 0 || speed < stallThreshold + 0.4);
+    } else {
+      state.pumpStallTimer = 0;
+      state.pumpStallRisk = 0;
+      state.pumpStallWarning = false;
+      state.pumpStalled = false;
+      state.pumpRecoveryTimer = 0;
+    }
+
     const reservedUpperWater = state.upperWaterLevel + state.waterParcels.length * PARCEL_VOLUME;
-    const hasCapacity = state.lowerWaterLevel >= PARCEL_VOLUME
+    const objectiveComplete = state.requiredWaterParcels > 0
+      && state.deliveredWaterParcels >= state.requiredWaterParcels;
+    const parcelLimit = getParcelLimit(state);
+    const hasCapacity = !objectiveComplete
+      && state.lowerWaterLevel >= PARCEL_VOLUME
       && reservedUpperWater + PARCEL_VOLUME <= 1
-      && state.waterParcels.length < MAX_PARCELS;
+      && state.waterParcels.length < parcelLimit;
     state.screwPumpActive = state.screwPumpActive
       ? speed >= PUMP_STOP_SPEED
       : speed >= PUMP_START_SPEED;
+    state.screwPumpActive = state.screwPumpActive && !state.pumpStalled;
     state.screwPumpFlowRate = state.screwPumpActive && hasCapacity
       ? Math.min(MAX_FLOW_RATE, Math.max(0, speed - MIN_PUMP_SPEED) * FLOW_PER_RADIAN)
       : 0;
@@ -46,10 +85,13 @@ export class ScrewPump {
 
   spawnParcels(deltaTime, state) {
     const reservedUpperWater = state.upperWaterLevel + state.waterParcels.length * PARCEL_VOLUME;
+    const parcelLimit = getParcelLimit(state);
     if (state.screwPumpFlowRate <= 0
       || state.lowerWaterLevel < PARCEL_VOLUME
       || reservedUpperWater >= 1
-      || state.waterParcels.length >= MAX_PARCELS) {
+      || (state.requiredWaterParcels > 0
+        && state.deliveredWaterParcels >= state.requiredWaterParcels)
+      || state.waterParcels.length >= parcelLimit) {
       return;
     }
 
@@ -57,7 +99,7 @@ export class ScrewPump {
     while (state.screwPumpAccumulator >= 1
       && state.lowerWaterLevel >= PARCEL_VOLUME
       && state.upperWaterLevel + (state.waterParcels.length + 1) * PARCEL_VOLUME <= 1
-      && state.waterParcels.length < MAX_PARCELS) {
+      && state.waterParcels.length < parcelLimit) {
       state.screwPumpAccumulator -= 1;
       state.lowerWaterLevel = Math.max(0, state.lowerWaterLevel - PARCEL_VOLUME);
       state.waterParcels.push(this.createParcel(state));
@@ -88,4 +130,10 @@ export class ScrewPump {
       age: 0
     };
   }
+}
+
+function getParcelLimit(state) {
+  return state.requiredWaterParcels > 0
+    ? Math.max(0, Math.min(MAX_PARCELS, state.requiredWaterParcels - state.deliveredWaterParcels))
+    : MAX_PARCELS;
 }

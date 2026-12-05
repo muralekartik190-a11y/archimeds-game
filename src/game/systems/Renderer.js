@@ -69,6 +69,7 @@ export class Renderer {
     this.drawScene(ctx);
     this.drawFooter(ctx);
     this.drawCrank(ctx, state.crankAngle);
+    this.drawPumpStallStatus(ctx);
     if (state.collisionDebug) this.drawCollisionDebug(ctx);
   }
 
@@ -193,8 +194,26 @@ export class Renderer {
     ctx.fillStyle = warning ? '#f0a667' : 'rgba(255, 239, 210, .68)';
     const status = warning
       ? `${warning} ${Math.ceil(this.state.windWarningSeconds)}s`
-      : this.state.windGustState.toUpperCase();
+      : this.state.windLull
+        ? 'LOW WIND'
+        : this.state.windGustState.toUpperCase();
     ctx.fillText(status, 246, 154);
+    ctx.restore();
+  }
+
+  drawPumpStallStatus(ctx) {
+    const { pumpStalled, pumpStallWarning, pumpStallRisk } = this.state;
+    if (!pumpStalled && !pumpStallWarning) return;
+
+    ctx.save();
+    ctx.textAlign = 'right';
+    ctx.font = '9px "DM Mono", monospace';
+    ctx.fillStyle = pumpStalled ? '#ff8b69' : '#f0c77e';
+    ctx.fillText(pumpStalled ? 'PUMP STALLED — TURN TO RECOVER' : 'LOW MOMENTUM — STALL RISK', 904, 169);
+    ctx.fillStyle = 'rgba(255, 239, 210, .26)';
+    ctx.fillRect(804, 174, 100, 3);
+    ctx.fillStyle = pumpStalled ? '#ff8b69' : '#f0c77e';
+    ctx.fillRect(804, 174, 100 * pumpStallRisk, 3);
     ctx.restore();
   }
 
@@ -809,6 +828,10 @@ export class Renderer {
     ctx.fillText('WIND WHEEL', 733, 205);
     ctx.fillText('UPPER CISTERN', 675, 269);
     ctx.fillText('WATER SCREW', 591, 407);
+    if (this.state.levelIndex === 0) {
+      ctx.fillText('LOWER BASIN', 711, 450);
+      ctx.fillText('CRANK', 256, 410);
+    }
     ctx.strokeStyle = `${colors.accent}aa`;
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(770, 209); ctx.lineTo(780, 227); ctx.stroke();
@@ -866,9 +889,25 @@ export class Renderer {
     ctx.beginPath(); ctx.moveTo(56, 514); ctx.lineTo(904, 514); ctx.stroke();
     ctx.fillStyle = 'rgba(255, 239, 210, .78)';
     ctx.font = '9px "DM Mono", monospace';
-    ctx.fillText('A STUDY IN SIMPLE MACHINES', 56, 535);
     ctx.textAlign = 'right';
-    ctx.fillText('SELECT A PLATE TO EXPLORE', 904, 535);
+    if (this.state.levelIndex === 0) {
+      ctx.fillText(`CISTERN  ${this.state.deliveredWaterParcels}/${this.state.requiredWaterParcels}`, 904, 535);
+      ctx.textAlign = 'left';
+      ctx.fillText('D / DRAG HANDLE  ·  BUILD MOMENTUM TO LIFT', 56, 535);
+      ctx.textAlign = 'center';
+      const lessons = [
+      'TURN CLOCKWISE WITH D OR DRAG THE HANDLE',
+        'STEADY ROTATION POWERS THE SCREW',
+        'KEEP TURNING TO LIFT THE WATER PARCEL',
+        'DELIVERED — TUTORIAL COMPLETE'
+      ];
+      ctx.fillStyle = this.state.levelComplete ? '#d3e2aa' : 'rgba(255, 239, 210, .9)';
+      ctx.fillText(lessons[this.state.tutorialStep], 480, 500);
+    } else {
+      ctx.fillText('SELECT A PLATE TO EXPLORE', 904, 535);
+      ctx.textAlign = 'left';
+      ctx.fillText('A STUDY IN SIMPLE MACHINES', 56, 535);
+    }
     this.levels.getLevels().forEach((level, index) => {
       const x = 56 + index * 174;
       const selected = index === this.state.levelIndex;
