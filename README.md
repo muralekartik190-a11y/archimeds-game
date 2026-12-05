@@ -18,9 +18,11 @@ Then open [http://localhost:8000](http://localhost:8000) in a modern browser.
 - Turn the crank by dragging its handle, with `A` / `D` or the left / right arrow keys.
 - Press `C` to toggle collision debug visualization.
 - In the mirror study, click the mirror switch or press `M` to rotate the panel by 45°.
+- Wind varies by study; watch the wind meter and warning before gust and calm transitions.
 - Water climbs the screw only while it turns forward above its operating speed.
 - Run collision regression tests with `node --test src/game/systems/CollisionSystem.test.js`.
 - Run mirror regression tests with `node --test src/game/systems/MirrorSystem.test.js`.
+- Run wind regression tests with `node --test src/game/systems/WindSystem.test.js`.
 
 ## Structure
 

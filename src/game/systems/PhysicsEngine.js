@@ -49,8 +49,9 @@ export class PhysicsEngine {
     const previousSpeed = state.crankAngularVelocity;
     const windTorque = state.windTorque * WIND_GEAR_RATIO;
     const inputTorque = state.crankInputTorque + windTorque;
-    const pumpLoad = state.screwPumpLoadTorque * SCREW_GEAR_RATIO;
-    const staticResistance = STATIC_SHAFT_FRICTION + pumpLoad;
+    const mechanicalLoad = state.screwPumpLoadTorque * SCREW_GEAR_RATIO
+      + state.windResistanceTorque * WIND_GEAR_RATIO;
+    const staticResistance = STATIC_SHAFT_FRICTION + mechanicalLoad;
     let angularAcceleration = 0;
     let nextSpeed = previousSpeed;
 
@@ -64,7 +65,7 @@ export class PhysicsEngine {
       }
     } else {
       const direction = Math.sign(previousSpeed);
-      const frictionTorque = direction * (SHAFT_FRICTION + pumpLoad)
+      const frictionTorque = direction * (SHAFT_FRICTION + mechanicalLoad)
         + VISCOUS_RESISTANCE * previousSpeed;
       angularAcceleration = (inputTorque - frictionTorque) / EFFECTIVE_INERTIA;
       angularAcceleration = Math.max(

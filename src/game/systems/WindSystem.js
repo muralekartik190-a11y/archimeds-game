@@ -1,11 +1,117 @@
-const LEVEL_WIND = [0.12, 0.22, 0.1, 0.94, 0.3];
 const MAX_WIND_TORQUE = 4.2;
+const MAX_WIND_RESISTANCE = 1.1;
+const WARNING_LEAD_TIME = 3;
+const WIND_PATTERNS = [
+  {
+    calmDuration: 7, riseDuration: 2, gustDuration: 3, fadeDuration: 2,
+    calmStrength: 0.035, peakStrength: 0.48,
+    direction: 0.08, directionSwing: 0.32, directionRate: 0.29, directionPhase: 0.2,
+    gustDirectionShift: 0.3, cycleOffset: 0
+  },
+  {
+    calmDuration: 4, riseDuration: 1.5, gustDuration: 4, fadeDuration: 2,
+    calmStrength: 0.08, peakStrength: 0.82,
+    direction: 1.05, directionSwing: 0.72, directionRate: 0.53, directionPhase: 1.1,
+    gustDirectionShift: 0.58, cycleOffset: 2.4
+  },
+  {
+    calmDuration: 6, riseDuration: 2, gustDuration: 2.5, fadeDuration: 2,
+    calmStrength: 0.025, peakStrength: 0.68,
+    direction: 2.35, directionSwing: 1.05, directionRate: 0.22, directionPhase: 2.4,
+    gustDirectionShift: -0.75, cycleOffset: 4.8
+  },
+  {
+    calmDuration: 3, riseDuration: 2.5, gustDuration: 5, fadeDuration: 2,
+    calmStrength: 0.12, peakStrength: 1,
+    direction: -0.18, directionSwing: 0.52, directionRate: 0.61, directionPhase: 3.2,
+    gustDirectionShift: 0.42, cycleOffset: 1.3
+  },
+  {
+    calmDuration: 4.5, riseDuration: 1, gustDuration: 2.5, fadeDuration: 3,
+    calmStrength: 0.045, peakStrength: 0.76,
+    direction: 2.9, directionSwing: 1.55, directionRate: 0.78, directionPhase: 4.1,
+    gustDirectionShift: 0.82, cycleOffset: 3.7
+  }
+];
 
 export class WindSystem {
   update(_deltaTime, state) {
-    const levelWind = LEVEL_WIND[state.levelIndex] ?? LEVEL_WIND[0];
-    const gust = 0.78 + 0.22 * (0.5 + 0.5 * Math.sin(state.elapsedTime * 1.4));
-    state.windStrength = levelWind * gust;
-    state.windTorque = state.windStrength * MAX_WIND_TORQUE;
+    const pattern = WIND_PATTERNS[state.levelIndex] ?? WIND_PATTERNS[0];
+    const cycleDuration = pattern.calmDuration + pattern.riseDuration
+      + pattern.gustDuration + pattern.fadeDuration;
+    const cycleTime = (state.elapsedTime + pattern.cycleOffset) % cycleDuration;
+    const riseEnd = pattern.calmDuration + pattern.riseDuration;
+    const gustEnd = riseEnd + pattern.gustDuration;
+    let strength = pattern.calmStrength;
+    let gustEnvelope = 0;
+    let gustState = 'calm';
+
+    if (cycleTime < pattern.calmDuration) {
+      gustState = 'calm';
+    } else if (cycleTime < riseEnd) {
+      gustEnvelope = smoothstep(
+        (cycleTime - pattern.calmDuration) / pattern.riseDuration
+      );
+      strength = interpolate(pattern.calmStrength, pattern.peakStrength, gustEnvelope);
+      gustState = 'rising';
+    } else if (cycleTime < gustEnd) {
+      gustEnvelope = 1;
+      const gustVariation = 0.035 * Math.sin(cycleTime * 2.3);
+      strength = clamp(pattern.peakStrength * (1 + gustVariation), 0, 1);
+      gustState = 'gust';
+    } else {
+      const fadeProgress = (cycleTime - gustEnd) / pattern.fadeDuration;
+      gustEnvelope = 1 - smoothstep(fadeProgress);
+      strength = interpolate(pattern.calmStrength, pattern.peakStrength, gustEnvelope);
+      gustState = 'fading';
+    }
+
+    const directionWave = pattern.directionSwing
+      * Math.sin(state.elapsedTime * pattern.directionRate + pattern.directionPhase);
+    state.windDirection = normalizeAngle(
+      pattern.direction + directionWave + pattern.gustDirectionShift * gustEnvelope
+    );
+    state.windStrength = strength;
+    state.windGustState = gustState;
+    state.windGustPhase = cycleTime / cycleDuration;
+    state.windTorque = strength * MAX_WIND_TORQUE * Math.cos(state.windDirection);
+
+    const rotationDirection = Math.sign(state.crankAngularVelocity)
+      || Math.sign(state.crankInputTorque)
+      || Math.sign(state.windTorque);
+    const windOpposesRotation = state.windTorque * rotationDirection < 0;
+    state.windResistanceTorque = windOpposesRotation
+      ? strength * MAX_WIND_RESISTANCE * Math.abs(Math.cos(state.windDirection))
+      : 0;
+    state.windFavorable = !windOpposesRotation;
+
+    const timeToGust = pattern.calmDuration - cycleTime;
+    const timeToCalm = cycleDuration - cycleTime;
+    state.windWarning = null;
+    state.windWarningSeconds = 0;
+    if (timeToGust > 0 && timeToGust <= WARNING_LEAD_TIME) {
+      state.windWarning = 'GUST SOON';
+      state.windWarningSeconds = timeToGust;
+    } else if (timeToCalm > 0 && timeToCalm <= WARNING_LEAD_TIME) {
+      state.windWarning = 'CALM SOON';
+      state.windWarningSeconds = timeToCalm;
+    }
   }
+}
+
+function smoothstep(value) {
+  const t = clamp(value, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function interpolate(start, end, amount) {
+  return start + (end - start) * amount;
+}
+
+function normalizeAngle(angle) {
+  return Math.atan2(Math.sin(angle), Math.cos(angle));
+}
+
+function clamp(value, minimum, maximum) {
+  return Math.max(minimum, Math.min(maximum, value));
 }

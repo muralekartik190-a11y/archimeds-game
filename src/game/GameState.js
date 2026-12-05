@@ -23,6 +23,13 @@ export class GameState {
     this.windWheelAngularVelocity = 0;
     this.windWheelAngularAcceleration = 0;
     this.windTorque = 0;
+    this.windResistanceTorque = 0;
+    this.windDirection = 0;
+    this.windGustState = 'calm';
+    this.windGustPhase = 0;
+    this.windWarning = null;
+    this.windWarningSeconds = 0;
+    this.windFavorable = true;
     this.pinionAngle = 3 * Math.PI / 7;
     this.paused = false;
     this.collisionDebug = false;

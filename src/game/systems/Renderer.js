@@ -157,6 +157,45 @@ export class Renderer {
     ctx.font = '9px "DM Mono", monospace';
     ctx.fillText(this.state.screwPumpFlowRate > 0 ? 'LIFTING' : 'STANDBY', 904, 128);
     ctx.textAlign = 'left';
+    this.drawWindIndicator(ctx);
+  }
+
+  drawWindIndicator(ctx) {
+    const strength = Math.max(0, Math.min(1, this.state.windStrength));
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.font = '9px "DM Mono", monospace';
+    ctx.fillStyle = 'rgba(255, 239, 210, .82)';
+    ctx.fillText('WIND', 56, 154);
+    ctx.strokeStyle = 'rgba(255, 239, 210, .52)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(96.5, 147.5, 72, 7);
+    ctx.fillStyle = '#d5b67b';
+    ctx.fillRect(98, 149, 69 * strength, 4);
+
+    ctx.save();
+    ctx.translate(188, 151);
+    ctx.rotate(this.state.windDirection);
+    ctx.strokeStyle = '#fff0d3';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-7, 0);
+    ctx.lineTo(7, 0);
+    ctx.lineTo(3, -3);
+    ctx.moveTo(7, 0);
+    ctx.lineTo(3, 3);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(255, 239, 210, .9)';
+    ctx.fillText(`${Math.round(strength * 100)}%`, 202, 154);
+    const warning = this.state.windWarning;
+    ctx.fillStyle = warning ? '#f0a667' : 'rgba(255, 239, 210, .68)';
+    const status = warning
+      ? `${warning} ${Math.ceil(this.state.windWarningSeconds)}s`
+      : this.state.windGustState.toUpperCase();
+    ctx.fillText(status, 246, 154);
+    ctx.restore();
   }
 
   drawScene(ctx) {
