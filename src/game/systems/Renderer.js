@@ -470,6 +470,7 @@ export class Renderer {
     ctx.beginPath();
     ctx.moveTo(597, 304); ctx.lineTo(597, 337); ctx.lineTo(682, 337); ctx.lineTo(682, 300);
     ctx.stroke();
+    if (this.state.levelIndex === 2) this.drawSecondaryLiftRoute(ctx);
     if (this.state.screwPumpFlowRate > 0) {
       ctx.fillStyle = '#79b2ac';
       ctx.fillRect(603, 331, 72, 4);
@@ -515,24 +516,60 @@ export class Renderer {
     ctx.fillRect(x, y, width, height);
     ctx.fillStyle = '#bd8d58';
     ctx.fillRect(x + 4, y + 5, width - 8, height - 8);
-    const waterHeight = Math.max(0, (height - 25) * this.state.upperWaterLevel);
-    const waterTop = y + height - 4 - waterHeight;
-    ctx.fillStyle = colors.water;
-    ctx.fillRect(x + 7, waterTop, width - 14, waterHeight);
-    if (waterHeight > 0) {
-      ctx.fillStyle = 'rgba(231, 248, 218, .58)';
-      ctx.fillRect(x + 8, waterTop, width - 16, 2);
+    if (this.state.levelIndex === 2) {
+      const cells = [
+        { x: x + 7, width: 44 },
+        { x: x + 64, width: width - 71 }
+      ];
+      this.state.cisternWaterLevels.forEach((level, index) => {
+        const { x: cellX, width: cellWidth } = cells[index];
+        const waterHeight = Math.max(0, (height - 25) * level);
+        const waterTop = y + height - 4 - waterHeight;
+        ctx.fillStyle = colors.water;
+        ctx.fillRect(cellX, waterTop, cellWidth, waterHeight);
+        if (waterHeight > 0) {
+          ctx.fillStyle = 'rgba(231, 248, 218, .58)';
+          ctx.fillRect(cellX + 1, waterTop, cellWidth - 2, 2);
+        }
+      });
+    } else {
+      const waterHeight = Math.max(0, (height - 25) * this.state.upperWaterLevel);
+      const waterTop = y + height - 4 - waterHeight;
+      ctx.fillStyle = colors.water;
+      ctx.fillRect(x + 7, waterTop, width - 14, waterHeight);
+      if (waterHeight > 0) {
+        ctx.fillStyle = 'rgba(231, 248, 218, .58)';
+        ctx.fillRect(x + 8, waterTop, width - 16, 2);
+      }
     }
     ctx.strokeStyle = '#654a36';
     ctx.lineWidth = 3;
     ctx.strokeRect(x, y, width, height);
     ctx.fillStyle = '#d1a36a';
-    ctx.fillRect(x - 4, y - 4, width + 8, 7);
-    ctx.fillStyle = '#e2bd82';
-    ctx.fillRect(x - 4, y - 4, width + 8, 2);
+    if (this.state.levelIndex === 2) {
+      ctx.fillRect(x - 4, y - 4, 80, 7);
+      ctx.fillRect(x + 88, y - 4, width - 84, 7);
+      ctx.fillStyle = '#e2bd82';
+      ctx.fillRect(x - 4, y - 4, 80, 2);
+      ctx.fillRect(x + 88, y - 4, width - 84, 2);
+    } else {
+      ctx.fillRect(x - 4, y - 4, width + 8, 7);
+      ctx.fillStyle = '#e2bd82';
+      ctx.fillRect(x - 4, y - 4, width + 8, 2);
+    }
     for (let i = 0; i < 4; i++) {
       ctx.fillStyle = '#724f36';
       ctx.fillRect(x + 17 + i * 24, y + 4, 2, height - 9);
+    }
+    if (this.state.levelIndex === 2) {
+      ctx.fillStyle = '#654a35';
+      ctx.fillRect(x + 56, y + 4, 4, height - 8);
+      ctx.fillStyle = '#fff0d3';
+      ctx.font = '7px "DM Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('A', x + width * .25, y + 15);
+      ctx.fillText('B', x + width * .75, y + 15);
+      ctx.textAlign = 'left';
     }
   }
 
@@ -541,18 +578,50 @@ export class Renderer {
     ctx.fillRect(x, y + 8, width, height - 8);
     ctx.fillStyle = '#aa784a';
     ctx.fillRect(x + 5, y + 12, width - 10, height - 16);
+    const zoneLevels = this.state.levelIndex === 2
+      ? this.state.waterCollectionZones.map((zone) => zone.waterLevel)
+      : [this.state.lowerWaterLevel];
+    if (this.state.levelIndex === 2) {
+      const cellWidth = (width - 22) / 2;
+      zoneLevels.forEach((level, index) => {
+        const cellX = x + 8 + index * (cellWidth + 6);
+        const waterHeight = Math.max(0, (height - 24) * level);
+        const waterTop = y + height - 6 - waterHeight;
+        ctx.fillStyle = colors.water;
+        ctx.fillRect(cellX, waterTop, cellWidth, waterHeight);
+        ctx.strokeStyle = 'rgba(225, 246, 211, .68)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cellX, waterTop);
+        ctx.quadraticCurveTo(cellX + cellWidth / 2, waterTop - 2 + Math.sin(time * 2 + index) * 1.5, cellX + cellWidth, waterTop);
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#694b34';
+      ctx.fillRect(x + width / 2 - 2, y + 8, 4, height - 8);
+      ctx.fillStyle = '#fff0d3';
+      ctx.font = '7px "DM Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('COLLECT A', x + width * .25, y + 19);
+      ctx.fillText('COLLECT B', x + width * .75, y + 19);
+      ctx.textAlign = 'left';
+    } else {
+      const waterHeight = Math.max(0, (height - 24) * this.state.lowerWaterLevel);
+      const waterTop = y + height - 6 - waterHeight;
+      ctx.fillStyle = colors.water;
+      ctx.fillRect(x + 8, waterTop, width - 16, waterHeight);
+    }
     const waterHeight = Math.max(0, (height - 24) * this.state.lowerWaterLevel);
     const waterTop = y + height - 6 - waterHeight;
-    ctx.fillStyle = colors.water;
-    ctx.fillRect(x + 8, waterTop, width - 16, waterHeight);
-    ctx.fillStyle = 'rgba(225, 246, 211, .68)';
-    ctx.beginPath();
-    ctx.moveTo(x + 8, waterTop);
-    ctx.quadraticCurveTo(x + 32, waterTop - 2 + Math.sin(time * 2) * 1.5, x + 56, waterTop);
-    ctx.quadraticCurveTo(x + 82, waterTop + 3 + Math.sin(time * 2 + 1) * 1.5, x + width - 8, waterTop);
-    ctx.strokeStyle = 'rgba(225, 246, 211, .68)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    if (this.state.levelIndex !== 2) {
+      ctx.fillStyle = 'rgba(225, 246, 211, .68)';
+      ctx.beginPath();
+      ctx.moveTo(x + 8, waterTop);
+      ctx.quadraticCurveTo(x + 32, waterTop - 2 + Math.sin(time * 2) * 1.5, x + 56, waterTop);
+      ctx.quadraticCurveTo(x + 82, waterTop + 3 + Math.sin(time * 2 + 1) * 1.5, x + width - 8, waterTop);
+      ctx.strokeStyle = 'rgba(225, 246, 211, .68)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     ctx.strokeStyle = '#694b34';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -638,7 +707,9 @@ export class Renderer {
     for (const parcel of this.state.waterParcels) {
       const { x, y } = parcel.position;
       const radius = parcel.radius;
-      ctx.fillStyle = colors.water;
+      ctx.fillStyle = this.state.levelIndex === 2 && parcel.collectionZoneId === 1
+        ? '#d6c486'
+        : colors.water;
       ctx.beginPath();
       ctx.moveTo(x, y - radius * 1.4);
       ctx.bezierCurveTo(
@@ -657,6 +728,11 @@ export class Renderer {
       ctx.beginPath();
       ctx.ellipse(x - radius * .3, y - radius * .25, radius * .2, radius * .35, -.25, 0, Math.PI * 2);
       ctx.stroke();
+      if (this.state.levelIndex === 2) {
+        ctx.fillStyle = '#fff0d3';
+        ctx.font = '7px "DM Mono", monospace';
+        ctx.fillText(parcel.collectionZoneId === 0 ? 'A' : 'B', x + 7, y - 4);
+      }
     }
     ctx.restore();
   }
@@ -703,6 +779,37 @@ export class Renderer {
     ctx.fillStyle = '#61452f';
     ctx.beginPath(); ctx.arc(x + 12, y + 6, 1.5, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(x + width - 12, y + 6, 1.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  drawSecondaryLiftRoute(ctx) {
+    ctx.save();
+    ctx.strokeStyle = '#654a35';
+    ctx.lineWidth = 8;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(690, 300);
+    ctx.lineTo(700, 270);
+    ctx.lineTo(744, 270);
+    ctx.lineTo(744, 278);
+    ctx.stroke();
+    ctx.strokeStyle = '#d3a66d';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(690, 300);
+    ctx.lineTo(700, 270);
+    ctx.lineTo(744, 270);
+    ctx.lineTo(744, 278);
+    ctx.stroke();
+    if (this.state.waterParcels.some((parcel) => parcel.routeState === 'east-cistern')) {
+      ctx.strokeStyle = '#b7d9c7';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(694, 288);
+      ctx.lineTo(700, 270);
+      ctx.lineTo(744, 270);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   drawMirrorSystem(ctx) {
@@ -853,7 +960,11 @@ export class Renderer {
     ctx.fillStyle = 'rgba(255, 240, 212, .9)';
     ctx.textAlign = 'left';
     ctx.fillText('WIND WHEEL', 733, 205);
-    ctx.fillText('UPPER CISTERN', 675, 269);
+    ctx.fillText(
+      this.state.levelIndex === 2 ? 'CISTERNS A / B' : 'UPPER CISTERN',
+      675,
+      269
+    );
     ctx.fillText('WATER SCREW', 591, 407);
     if (this.state.levelIndex === 0) {
       ctx.fillText('LOWER BASIN', 711, 450);
@@ -931,26 +1042,49 @@ export class Renderer {
       ctx.fillStyle = this.state.levelComplete ? '#d3e2aa' : 'rgba(255, 239, 210, .9)';
       ctx.fillText(lessons[this.state.tutorialStep], 480, 500);
     } else if (this.state.requiredWaterParcels > 0) {
-      const message = this.state.levelFailed
-        ? 'TIME EXPIRED — SELECT LEVEL 2 TO RETRY'
-        : this.state.levelComplete
-          ? 'ALL PARCELS DELIVERED — CHALLENGE COMPLETE'
-          : 'M / SWITCH  ·  ROTATE MIRROR 45° TO ALIGN THE WIND';
+      let message;
+      if (this.state.levelIndex === 2) {
+        message = this.state.levelComplete
+          ? 'ALL PARCELS REACHED THEIR MATCHING CISTERNS'
+          : 'A / B PARCELS FOLLOW DIFFERENT ROUTES TO THEIR CISTERNS';
+      } else if (this.state.levelFailed) {
+        message = 'TIME EXPIRED — SELECT LEVEL 2 TO RETRY';
+      } else if (this.state.levelComplete) {
+        message = 'ALL PARCELS DELIVERED — CHALLENGE COMPLETE';
+      } else {
+        message = 'M / SWITCH  ·  ROTATE MIRROR 45° TO ALIGN THE WIND';
+      }
       ctx.textAlign = 'center';
       ctx.fillStyle = this.state.levelFailed ? '#ff9b78' : 'rgba(255, 239, 210, .9)';
       ctx.fillText(message, 480, 500);
       ctx.textAlign = 'left';
-      ctx.fillText(
-        `A/D OR DRAG  ·  MAINTAIN ROTATION  ·  LOAD +${this.state.mechanicalResistance.toFixed(2)}`,
-        56,
-        535
-      );
-      ctx.textAlign = 'right';
-      ctx.fillText(
-        `CISTERN  ${this.state.deliveredWaterParcels}/${this.state.requiredWaterParcels}  ·  ${Math.ceil(this.state.levelTimeRemaining)}s`,
-        904,
-        535
-      );
+      if (this.state.levelIndex === 2) {
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `A/D OR DRAG  ·  MANAGE MOMENTUM  ·  LOAD +${this.state.mechanicalResistance.toFixed(2)}`,
+          56,
+          535
+        );
+        ctx.textAlign = 'right';
+        ctx.fillText(
+          `A ${this.state.deliveredParcelsByCistern[0]}/${this.state.parcelsPerCistern[0]}  ·  B ${this.state.deliveredParcelsByCistern[1]}/${this.state.parcelsPerCistern[1]}`,
+          904,
+          535
+        );
+      } else {
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `A/D OR DRAG  ·  MAINTAIN ROTATION  ·  LOAD +${this.state.mechanicalResistance.toFixed(2)}`,
+          56,
+          535
+        );
+        ctx.textAlign = 'right';
+        ctx.fillText(
+          `CISTERN  ${this.state.deliveredWaterParcels}/${this.state.requiredWaterParcels}  ·  ${Math.ceil(this.state.levelTimeRemaining)}s`,
+          904,
+          535
+        );
+      }
     } else {
       ctx.fillText('SELECT A PLATE TO EXPLORE', 904, 535);
       ctx.textAlign = 'left';

@@ -17,6 +17,7 @@ const STALL_THRESHOLDS = [Infinity, 0.82, 0.9, 0.98, 1.06];
 const STALL_GRACE_SECONDS = [Infinity, 2.8, 2.3, 1.9, 1.5];
 const RECOVERY_SECONDS = 0.35;
 const LEVEL_TWO_RESISTANCE = 0.42;
+const LEVEL_THREE_RESISTANCE = 0.9;
 
 export class ScrewPump {
   update(deltaTime, state) {
@@ -56,15 +57,19 @@ export class ScrewPump {
       state.pumpRecoveryTimer = 0;
     }
 
-    const reservedUpperWater = state.upperWaterLevel + state.waterParcels.length * PARCEL_VOLUME;
+    const reservedUpperWater = getReservedUpperWater(state);
     const objectiveComplete = state.levelFailed
       || (state.requiredWaterParcels > 0
         && state.deliveredWaterParcels >= state.requiredWaterParcels);
-    const mechanicalResistance = state.levelIndex === 1 ? LEVEL_TWO_RESISTANCE : 0;
+    const mechanicalResistance = state.levelIndex === 1
+      ? LEVEL_TWO_RESISTANCE
+      : state.levelIndex === 2
+        ? LEVEL_THREE_RESISTANCE
+        : 0;
     state.mechanicalResistance = mechanicalResistance;
     const parcelLimit = getParcelLimit(state);
     const hasCapacity = !objectiveComplete
-      && state.lowerWaterLevel >= PARCEL_VOLUME
+      && hasCollectionWater(state)
       && reservedUpperWater + PARCEL_VOLUME <= 1
       && state.waterParcels.length < parcelLimit;
     state.screwPumpActive = state.screwPumpActive
@@ -92,10 +97,10 @@ export class ScrewPump {
   }
 
   spawnParcels(deltaTime, state) {
-    const reservedUpperWater = state.upperWaterLevel + state.waterParcels.length * PARCEL_VOLUME;
+    const reservedUpperWater = getReservedUpperWater(state);
     const parcelLimit = getParcelLimit(state);
     if (state.screwPumpFlowRate <= 0
-      || state.lowerWaterLevel < PARCEL_VOLUME
+      || !hasCollectionWater(state)
       || reservedUpperWater >= 1
       || (state.requiredWaterParcels > 0
         && state.deliveredWaterParcels >= state.requiredWaterParcels)
@@ -106,16 +111,23 @@ export class ScrewPump {
 
     state.screwPumpAccumulator += state.screwPumpFlowRate * deltaTime;
     while (state.screwPumpAccumulator >= 1
-      && state.lowerWaterLevel >= PARCEL_VOLUME
-      && state.upperWaterLevel + (state.waterParcels.length + 1) * PARCEL_VOLUME <= 1
+      && hasCollectionWater(state)
+      && getReservedUpperWater(state) + PARCEL_VOLUME <= 1
       && state.waterParcels.length < parcelLimit) {
+      const sourceZoneIndex = getNextCollectionZone(state);
+      if (state.levelIndex === 2 && sourceZoneIndex < 0) break;
       state.screwPumpAccumulator -= 1;
-      state.lowerWaterLevel = Math.max(0, state.lowerWaterLevel - PARCEL_VOLUME);
-      state.waterParcels.push(this.createParcel(state));
+      if (state.levelIndex === 2) {
+        state.waterCollectionZones[sourceZoneIndex].waterLevel -= PARCEL_VOLUME;
+        state.nextCollectionZoneIndex = (sourceZoneIndex + 1) % state.waterCollectionZones.length;
+      } else {
+        state.lowerWaterLevel = Math.max(0, state.lowerWaterLevel - PARCEL_VOLUME);
+      }
+      state.waterParcels.push(this.createParcel(state, sourceZoneIndex));
     }
   }
 
-  createParcel(state) {
+  createParcel(state, sourceZoneIndex = 0) {
     const localY = SCREW_LOWER_Y;
     const phase = state.screwAngle + (localY + 72) * SCREW_PHASE_PER_PIXEL;
     const localX = Math.sin(phase) * SCREW_RADIUS;
@@ -136,6 +148,10 @@ export class ScrewPump {
       radius: 4,
       liftingState: 'lifting',
       supportedBy: 'screw-blade',
+      collectionZoneId: sourceZoneIndex,
+      targetCisternId: state.levelIndex === 2 ? sourceZoneIndex : 0,
+      routeState: 'screw',
+      routeStep: 0,
       age: 0
     };
   }
@@ -145,4 +161,34 @@ function getParcelLimit(state) {
   return state.requiredWaterParcels > 0
     ? Math.max(0, Math.min(MAX_PARCELS, state.requiredWaterParcels - state.deliveredWaterParcels))
     : MAX_PARCELS;
+}
+
+function getReservedUpperWater(state) {
+  const cisternWater = state.levelIndex === 2
+    ? state.cisternWaterLevels.reduce((sum, level) => sum + level, 0)
+    : state.upperWaterLevel;
+  return cisternWater + state.waterParcels.reduce((sum, parcel) => sum + parcel.volume, 0);
+}
+
+function hasCollectionWater(state) {
+  if (state.levelIndex !== 2) return state.lowerWaterLevel >= PARCEL_VOLUME;
+  return state.waterCollectionZones.some((zone) => zone.waterLevel >= PARCEL_VOLUME);
+}
+
+function getNextCollectionZone(state) {
+  if (state.levelIndex !== 2) return 0;
+
+  const pendingParcels = state.waterCollectionZones.map((_zone, index) => (
+    state.waterParcels.filter((parcel) => parcel.targetCisternId === index).length
+  ));
+  for (let offset = 0; offset < state.waterCollectionZones.length; offset += 1) {
+    const index = (state.nextCollectionZoneIndex + offset) % state.waterCollectionZones.length;
+    const targetRemaining = state.parcelsPerCistern[index]
+      - state.deliveredParcelsByCistern[index]
+      - pendingParcels[index];
+    if (targetRemaining > 0 && state.waterCollectionZones[index].waterLevel >= PARCEL_VOLUME) {
+      return index;
+    }
+  }
+  return -1;
 }

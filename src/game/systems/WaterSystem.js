@@ -2,7 +2,14 @@ import { MIN_PUMP_SPEED } from './ScrewPump.js';
 
 const GRAVITY = 360;
 const MAX_LIFT_SPEED = 56;
+const SCREW_ORIGIN = { x: 700, y: 360 };
+const SCREW_AXIS_ANGLE = -0.35;
 const SCREW_AXIS = { x: -0.333, y: -0.943 };
+const SECOND_CISTERN_ROUTE = [
+  { x: 700, y: 270 },
+  { x: 744, y: 270 },
+  { x: 744, y: 274 }
+];
 
 export class WaterSystem {
   update(deltaTime, state) {
@@ -11,6 +18,28 @@ export class WaterSystem {
     for (const parcel of state.waterParcels) {
       parcel.previousPosition = { ...parcel.position };
       parcel.age += deltaTime;
+
+      if (state.levelIndex === 2 && parcel.targetCisternId === 1) {
+        if (parcel.routeState === 'screw'
+          && state.screwPumpActive
+          && state.screwAngularVelocity > MIN_PUMP_SPEED
+          && parcel.supportedBy === 'screw-blade'
+          && getScrewLocalY(parcel.position) <= -42) {
+          parcel.routeState = 'east-cistern';
+          parcel.routeStep = 0;
+          parcel.liftingState = 'routing';
+          parcel.supportedBy = null;
+        }
+        if (parcel.routeState === 'east-cistern') {
+          if (state.screwPumpActive) {
+            this.moveAlongSecondaryRoute(parcel, deltaTime);
+          } else {
+            parcel.routeState = 'screw';
+            parcel.liftingState = 'falling';
+          }
+          continue;
+        }
+      }
 
       let forceX = 0;
       let forceY = parcel.mass * GRAVITY;
@@ -43,4 +72,38 @@ export class WaterSystem {
       parcel.position.y += parcel.velocity.y * deltaTime;
     }
   }
+
+  moveAlongSecondaryRoute(parcel, deltaTime) {
+    const target = SECOND_CISTERN_ROUTE[parcel.routeStep];
+    const dx = target.x - parcel.position.x;
+    const dy = target.y - parcel.position.y;
+    const distance = Math.hypot(dx, dy);
+    const travelDistance = Math.min(distance, 90 * deltaTime);
+
+    if (distance > 1e-8) {
+      parcel.velocity.x = dx / distance * 90;
+      parcel.velocity.y = dy / distance * 90;
+      parcel.position.x += parcel.velocity.x * travelDistance / 90;
+      parcel.position.y += parcel.velocity.y * travelDistance / 90;
+    }
+
+    if (distance <= travelDistance + 1e-8) {
+      parcel.position.x = target.x;
+      parcel.position.y = target.y;
+      parcel.routeStep += 1;
+      if (parcel.routeStep === SECOND_CISTERN_ROUTE.length) {
+        parcel.routeState = 'dropping';
+        parcel.liftingState = 'falling';
+        parcel.supportedBy = null;
+        parcel.velocity.x = 0;
+        parcel.velocity.y = 0;
+      }
+    }
+  }
+}
+
+function getScrewLocalY(position) {
+  const dx = position.x - SCREW_ORIGIN.x;
+  const dy = position.y - SCREW_ORIGIN.y;
+  return -Math.sin(SCREW_AXIS_ANGLE) * dx + Math.cos(SCREW_AXIS_ANGLE) * dy;
 }

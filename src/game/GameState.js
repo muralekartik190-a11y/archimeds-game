@@ -23,6 +23,11 @@ export class GameState {
     this.pumpRecoveryTimer = 0;
     this.deliveredWaterParcels = 0;
     this.requiredWaterParcels = 0;
+    this.waterCollectionZones = [];
+    this.cisternWaterLevels = [];
+    this.parcelsPerCistern = [];
+    this.deliveredParcelsByCistern = [];
+    this.nextCollectionZoneIndex = 0;
     this.levelComplete = false;
     this.levelFailed = false;
     this.levelTimeLimit = 0;
