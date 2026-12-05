@@ -102,6 +102,7 @@ export class InputManager {
       crankDragDelta: this.crankDragDelta,
       levelSelection,
       collisionDebugToggle: this.pressedKeys.has('c'),
+      mirrorToggle: this.pressedKeys.has('m'),
       pointer: { ...this.pointer }
     };
     this.pressedKeys.clear();

@@ -1,3 +1,5 @@
+import { MIRROR_PANEL, MIRROR_SWITCH } from './MirrorSystem.js';
+
 const PALETTE = {
   ink: '#f0dfbd',
   muted: '#c4b99e',
@@ -172,6 +174,7 @@ export class Renderer {
     this.drawGround(ctx, colors);
     this.drawParticles(ctx, level.scene, time);
     this.drawAnnotation(ctx, colors);
+    if (level.scene === 'mirror') this.drawMirrorSystem(ctx);
 
     ctx.restore();
     ctx.strokeStyle = 'rgba(255, 232, 190, .32)';
@@ -430,7 +433,6 @@ export class Renderer {
       ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
     });
 
-    if (scene === 'mirror') this.drawReflector(ctx, time);
     if (scene === 'garden') this.drawVines(ctx, time);
   }
 
@@ -631,23 +633,73 @@ export class Renderer {
     ctx.beginPath(); ctx.arc(x + width - 12, y + 6, 1.5, 0, Math.PI * 2); ctx.fill();
   }
 
-  drawReflector(ctx, time) {
+  drawMirrorSystem(ctx) {
+    const { x, y } = MIRROR_PANEL;
+    const switchCenterX = MIRROR_SWITCH.x + MIRROR_SWITCH.width / 2;
+    const switchCenterY = MIRROR_SWITCH.y + MIRROR_SWITCH.height / 2;
+    const degrees = ((Math.round(this.state.mirrorAngle * 180 / Math.PI) % 360) + 360) % 360;
+    const angleLabel = `${String(degrees).padStart(3, '0')}°`;
+
     ctx.save();
-    ctx.translate(520, 318);
-    ctx.rotate(Math.sin(time * .15) * .04 - .2);
-    ctx.fillStyle = 'rgba(248, 221, 162, .32)';
-    ctx.strokeStyle = '#e9c482';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#63462f';
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 34, 11, 0, Math.PI, Math.PI * 2);
-    ctx.lineTo(34, 0);
-    ctx.quadraticCurveTo(0, 15, -34, 0);
-    ctx.closePath();
+    ctx.moveTo(x, y + 7);
+    ctx.lineTo(x, MIRROR_SWITCH.y);
+    ctx.stroke();
+    ctx.fillStyle = '#9b7147';
+    ctx.fillRect(x - 15, MIRROR_SWITCH.y - 3, 30, 5);
+
+    ctx.translate(x, y);
+    ctx.rotate(this.state.mirrorAngle);
+    ctx.fillStyle = '#705035';
+    ctx.strokeStyle = '#d7ad73';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.rect(-32, -9, 64, 18);
     ctx.fill();
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255, 239, 193, .65)';
+    ctx.fillStyle = '#b7c9bd';
+    ctx.fillRect(-27, -5, 54, 10);
+    ctx.strokeStyle = 'rgba(247, 255, 229, .86)';
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.ellipse(0, 0, 22, 6, 0, Math.PI, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-20, -3);
+    ctx.lineTo(19, -3);
+    ctx.stroke();
+    ctx.fillStyle = '#654a35';
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = '#513e30';
+    ctx.fillRect(MIRROR_SWITCH.x, MIRROR_SWITCH.y, MIRROR_SWITCH.width, MIRROR_SWITCH.height);
+    ctx.strokeStyle = '#d0a16a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(MIRROR_SWITCH.x + .5, MIRROR_SWITCH.y + .5, MIRROR_SWITCH.width - 1, MIRROR_SWITCH.height - 1);
+    ctx.fillStyle = this.state.mirrorAngleStep % 2 === 0 ? '#b88450' : '#e5c181';
+    ctx.beginPath();
+    ctx.arc(switchCenterX, switchCenterY, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(switchCenterX, switchCenterY);
+    ctx.rotate(this.state.mirrorAngle);
+    ctx.strokeStyle = '#57412f';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -6);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#fff0d3';
+    ctx.font = '8px "DM Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`MIRROR ${angleLabel}`, x, y - 25);
+    ctx.fillStyle = 'rgba(255, 240, 212, .82)';
+    ctx.fillText('SWITCH · M', switchCenterX, MIRROR_SWITCH.y + MIRROR_SWITCH.height + 13);
     ctx.restore();
   }
 

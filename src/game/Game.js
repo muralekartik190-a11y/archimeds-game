@@ -75,7 +75,7 @@ export class Game {
     const nextCrankAngle = this.state.crankAngle;
     const nextScrewAngle = this.state.screwAngle;
     this.screwPump.update(deltaTime, this.state);
-    this.mirror.update(deltaTime, this.state);
+    this.mirror.update(deltaTime, this.state, controls);
     this.collisions.beginFrame();
     if (deltaTime > 0) {
       const stepCount = Math.ceil(deltaTime / MAX_WATER_STEP);

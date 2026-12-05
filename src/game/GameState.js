@@ -29,6 +29,16 @@ export class GameState {
     this.bodies = [];
     this.waterLevel = 0;
     this.mirrorAngle = 0;
+    this.mirrorAngleStep = 0;
+    this.mirrorPanelsByLevel = Array.from({ length: 5 }, () => ({
+      angleStep: 0,
+      angle: 0,
+      animationStartAngle: 0,
+      targetAngle: 0,
+      animationElapsed: 0,
+      queuedSteps: 0,
+      animating: false
+    }));
     this.windStrength = 0;
     this.pointer = { x: 0, y: 0, down: false, pressed: false };
   }
