@@ -1,4 +1,5 @@
 import {
+  ALIGNMENT_MIRRORS,
   MIRROR_PANEL,
   MIRROR_SWITCH,
   WIND_MIRROR_LEVEL_INDEX
@@ -244,7 +245,9 @@ export class Renderer {
     this.drawGround(ctx, colors);
     this.drawParticles(ctx, level.scene, time);
     this.drawAnnotation(ctx, colors);
-    if (level.scene === 'mirror' || this.state.levelIndex === WIND_MIRROR_LEVEL_INDEX) {
+    if (this.state.levelIndex === 3) {
+      this.drawMirrorArray(ctx);
+    } else if (level.scene === 'mirror' || this.state.levelIndex === WIND_MIRROR_LEVEL_INDEX) {
       this.drawMirrorSystem(ctx);
     }
 
@@ -470,7 +473,8 @@ export class Renderer {
     ctx.beginPath();
     ctx.moveTo(597, 304); ctx.lineTo(597, 337); ctx.lineTo(682, 337); ctx.lineTo(682, 300);
     ctx.stroke();
-    if (this.state.levelIndex === 2) this.drawSecondaryLiftRoute(ctx);
+    if (this.state.levelIndex === 2 || this.state.levelIndex === 3) this.drawSecondaryLiftRoute(ctx);
+    if (this.state.levelIndex === 3) this.drawWindBaffle(ctx);
     if (this.state.screwPumpFlowRate > 0) {
       ctx.fillStyle = '#79b2ac';
       ctx.fillRect(603, 331, 72, 4);
@@ -516,7 +520,7 @@ export class Renderer {
     ctx.fillRect(x, y, width, height);
     ctx.fillStyle = '#bd8d58';
     ctx.fillRect(x + 4, y + 5, width - 8, height - 8);
-    if (this.state.levelIndex === 2) {
+    if (this.state.levelIndex === 2 || this.state.levelIndex === 3) {
       const cells = [
         { x: x + 7, width: 44 },
         { x: x + 64, width: width - 71 }
@@ -546,7 +550,7 @@ export class Renderer {
     ctx.lineWidth = 3;
     ctx.strokeRect(x, y, width, height);
     ctx.fillStyle = '#d1a36a';
-    if (this.state.levelIndex === 2) {
+    if (this.state.levelIndex === 2 || this.state.levelIndex === 3) {
       ctx.fillRect(x - 4, y - 4, 80, 7);
       ctx.fillRect(x + 88, y - 4, width - 84, 7);
       ctx.fillStyle = '#e2bd82';
@@ -561,7 +565,7 @@ export class Renderer {
       ctx.fillStyle = '#724f36';
       ctx.fillRect(x + 17 + i * 24, y + 4, 2, height - 9);
     }
-    if (this.state.levelIndex === 2) {
+    if (this.state.levelIndex === 2 || this.state.levelIndex === 3) {
       ctx.fillStyle = '#654a35';
       ctx.fillRect(x + 56, y + 4, 4, height - 8);
       ctx.fillStyle = '#fff0d3';
@@ -578,10 +582,10 @@ export class Renderer {
     ctx.fillRect(x, y + 8, width, height - 8);
     ctx.fillStyle = '#aa784a';
     ctx.fillRect(x + 5, y + 12, width - 10, height - 16);
-    const zoneLevels = this.state.levelIndex === 2
+    const zoneLevels = this.state.levelIndex === 2 || this.state.levelIndex === 3
       ? this.state.waterCollectionZones.map((zone) => zone.waterLevel)
       : [this.state.lowerWaterLevel];
-    if (this.state.levelIndex === 2) {
+    if (this.state.levelIndex === 2 || this.state.levelIndex === 3) {
       const cellWidth = (width - 22) / 2;
       zoneLevels.forEach((level, index) => {
         const cellX = x + 8 + index * (cellWidth + 6);
@@ -612,7 +616,7 @@ export class Renderer {
     }
     const waterHeight = Math.max(0, (height - 24) * this.state.lowerWaterLevel);
     const waterTop = y + height - 6 - waterHeight;
-    if (this.state.levelIndex !== 2) {
+    if (this.state.levelIndex !== 2 && this.state.levelIndex !== 3) {
       ctx.fillStyle = 'rgba(225, 246, 211, .68)';
       ctx.beginPath();
       ctx.moveTo(x + 8, waterTop);
@@ -707,7 +711,8 @@ export class Renderer {
     for (const parcel of this.state.waterParcels) {
       const { x, y } = parcel.position;
       const radius = parcel.radius;
-      ctx.fillStyle = this.state.levelIndex === 2 && parcel.collectionZoneId === 1
+      ctx.fillStyle = (this.state.levelIndex === 2 || this.state.levelIndex === 3)
+        && parcel.collectionZoneId === 1
         ? '#d6c486'
         : colors.water;
       ctx.beginPath();
@@ -728,7 +733,7 @@ export class Renderer {
       ctx.beginPath();
       ctx.ellipse(x - radius * .3, y - radius * .25, radius * .2, radius * .35, -.25, 0, Math.PI * 2);
       ctx.stroke();
-      if (this.state.levelIndex === 2) {
+      if (this.state.levelIndex === 2 || this.state.levelIndex === 3) {
         ctx.fillStyle = '#fff0d3';
         ctx.font = '7px "DM Mono", monospace';
         ctx.fillText(parcel.collectionZoneId === 0 ? 'A' : 'B', x + 7, y - 4);
@@ -789,7 +794,12 @@ export class Renderer {
     ctx.beginPath();
     ctx.moveTo(690, 300);
     ctx.lineTo(700, 270);
-    ctx.lineTo(744, 270);
+    if (this.state.levelIndex === 3) {
+      ctx.lineTo(716, 258);
+      ctx.lineTo(744, 258);
+    } else {
+      ctx.lineTo(744, 270);
+    }
     ctx.lineTo(744, 278);
     ctx.stroke();
     ctx.strokeStyle = '#d3a66d';
@@ -797,10 +807,34 @@ export class Renderer {
     ctx.beginPath();
     ctx.moveTo(690, 300);
     ctx.lineTo(700, 270);
-    ctx.lineTo(744, 270);
+    if (this.state.levelIndex === 3) {
+      ctx.lineTo(716, 258);
+      ctx.lineTo(744, 258);
+    } else {
+      ctx.lineTo(744, 270);
+    }
     ctx.lineTo(744, 278);
     ctx.stroke();
-    if (this.state.waterParcels.some((parcel) => parcel.routeState === 'east-cistern')) {
+    if (this.state.levelIndex === 3) {
+      ctx.save();
+      ctx.translate(727, 258);
+      ctx.rotate(-0.25);
+      ctx.strokeStyle = '#e2bd82';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-12, -5);
+      ctx.lineTo(12, 5);
+      ctx.moveTo(-12, 5);
+      ctx.lineTo(12, -5);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#fff0d3';
+      ctx.font = '7px "DM Mono", monospace';
+      ctx.fillText('STAGE II', 706, 248);
+    }
+    if (this.state.waterParcels.some((parcel) => (
+      parcel.routeState === 'east-cistern' || parcel.routeState === 'relay-stage'
+    ))) {
       ctx.strokeStyle = '#b7d9c7';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -809,6 +843,24 @@ export class Renderer {
       ctx.lineTo(744, 270);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  drawWindBaffle(ctx) {
+    ctx.save();
+    ctx.fillStyle = '#624831';
+    ctx.beginPath();
+    ctx.moveTo(638, 276);
+    ctx.lineTo(650, 276);
+    ctx.lineTo(646, 304);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#d5ad76';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 240, 212, .82)';
+    ctx.font = '7px "DM Mono", monospace';
+    ctx.fillText('WIND BAFFLE', 617, 268);
     ctx.restore();
   }
 
@@ -895,6 +947,85 @@ export class Renderer {
     ctx.restore();
   }
 
+  drawMirrorArray(ctx) {
+    ctx.save();
+    ALIGNMENT_MIRRORS.forEach((config, index) => {
+      const panel = this.state.alignmentMirrors[index];
+      const { x, y, switch: switchBounds, targetStep } = config;
+      const switchCenterX = switchBounds.x + switchBounds.width / 2;
+      const switchCenterY = switchBounds.y + switchBounds.height / 2;
+      const degrees = Math.round(panel.angle * 180 / Math.PI);
+      const isAligned = panel.angleStep === targetStep && !panel.animating;
+
+      ctx.strokeStyle = `rgba(255, 229, 164, ${isAligned ? 0.88 : 0.25})`;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(780, 253);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#63462f';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 9);
+      ctx.lineTo(x, switchBounds.y);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(panel.angle);
+      ctx.fillStyle = '#705035';
+      ctx.strokeStyle = '#d7ad73';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-28, -8, 56, 16);
+      ctx.strokeRect(-28, -8, 56, 16);
+      ctx.fillStyle = '#b7c9bd';
+      ctx.fillRect(-23, -4, 46, 8);
+      ctx.strokeStyle = 'rgba(247, 255, 229, .86)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-17, -2);
+      ctx.lineTo(17, -2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#513e30';
+      ctx.fillRect(switchBounds.x, switchBounds.y, switchBounds.width, switchBounds.height);
+      ctx.strokeStyle = isAligned ? '#d5e2a2' : '#d0a16a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(
+        switchBounds.x + .5,
+        switchBounds.y + .5,
+        switchBounds.width - 1,
+        switchBounds.height - 1
+      );
+      ctx.fillStyle = isAligned ? '#d5e2a2' : '#e5c181';
+      ctx.beginPath();
+      ctx.arc(switchCenterX, switchCenterY, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.save();
+      ctx.translate(switchCenterX, switchCenterY);
+      ctx.rotate(panel.angle);
+      ctx.strokeStyle = '#57412f';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -6);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.textAlign = 'center';
+      ctx.font = '7px "DM Mono", monospace';
+      ctx.fillStyle = '#fff0d3';
+      ctx.fillText(`M${index + 1} ${String((degrees + 360) % 360).padStart(3, '0')}°`, x, y - 16);
+      ctx.fillStyle = 'rgba(255, 240, 212, .86)';
+      ctx.fillText(`TARGET ${String(targetStep * 45).padStart(3, '0')}° · ${['J', 'K', 'L'][index]}`, switchCenterX, switchBounds.y + switchBounds.height + 11);
+    });
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
+
   drawVines(ctx, time) {
     ctx.strokeStyle = 'rgba(117, 153, 94, .9)';
     ctx.lineWidth = 2;
@@ -961,7 +1092,9 @@ export class Renderer {
     ctx.textAlign = 'left';
     ctx.fillText('WIND WHEEL', 733, 205);
     ctx.fillText(
-      this.state.levelIndex === 2 ? 'CISTERNS A / B' : 'UPPER CISTERN',
+      this.state.levelIndex === 2 || this.state.levelIndex === 3
+        ? 'CISTERNS A / B'
+        : 'UPPER CISTERN',
       675,
       269
     );
@@ -1043,10 +1176,18 @@ export class Renderer {
       ctx.fillText(lessons[this.state.tutorialStep], 480, 500);
     } else if (this.state.requiredWaterParcels > 0) {
       let message;
-      if (this.state.levelIndex === 2) {
+      if (this.state.levelFailed) {
+        message = `TIME EXPIRED — SELECT LEVEL ${this.state.levelIndex + 1} TO RETRY`;
+      } else if (this.state.levelIndex === 2) {
         message = this.state.levelComplete
           ? 'ALL PARCELS REACHED THEIR MATCHING CISTERNS'
           : 'A / B PARCELS FOLLOW DIFFERENT ROUTES TO THEIR CISTERNS';
+      } else if (this.state.levelIndex === 3) {
+        message = this.state.levelComplete
+          ? 'MIRRORS ALIGNED — BOTH SCREW STAGES DELIVERED'
+          : this.state.mirrorConfigurationComplete
+            ? 'MIRRORS ALIGNED — KEEP CRANKING THROUGH THE GUST CYCLE'
+            : 'SET MIRRORS TO 045° / 135° / 225° WITH J / K / L';
       } else if (this.state.levelFailed) {
         message = 'TIME EXPIRED — SELECT LEVEL 2 TO RETRY';
       } else if (this.state.levelComplete) {
@@ -1068,6 +1209,19 @@ export class Renderer {
         ctx.textAlign = 'right';
         ctx.fillText(
           `A ${this.state.deliveredParcelsByCistern[0]}/${this.state.parcelsPerCistern[0]}  ·  B ${this.state.deliveredParcelsByCistern[1]}/${this.state.parcelsPerCistern[1]}`,
+          904,
+          535
+        );
+      } else if (this.state.levelIndex === 3) {
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `A/D OR DRAG  ·  J/K/L SET MIRRORS  ·  LOAD +${this.state.mechanicalResistance.toFixed(2)}`,
+          56,
+          535
+        );
+        ctx.textAlign = 'right';
+        ctx.fillText(
+          `A ${this.state.deliveredParcelsByCistern[0]}/${this.state.parcelsPerCistern[0]}  ·  B ${this.state.deliveredParcelsByCistern[1]}/${this.state.parcelsPerCistern[1]}  ·  ${Math.ceil(this.state.levelTimeRemaining)}s`,
           904,
           535
         );

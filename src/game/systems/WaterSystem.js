@@ -10,6 +10,12 @@ const SECOND_CISTERN_ROUTE = [
   { x: 744, y: 270 },
   { x: 744, y: 274 }
 ];
+const LEVEL_FOUR_SECONDARY_ROUTE = [
+  { x: 700, y: 270 },
+  { x: 716, y: 258 },
+  { x: 744, y: 258 },
+  { x: 744, y: 274 }
+];
 
 export class WaterSystem {
   update(deltaTime, state) {
@@ -19,20 +25,25 @@ export class WaterSystem {
       parcel.previousPosition = { ...parcel.position };
       parcel.age += deltaTime;
 
-      if (state.levelIndex === 2 && parcel.targetCisternId === 1) {
+      if ((state.levelIndex === 2 || state.levelIndex === 3) && parcel.targetCisternId === 1) {
+        const routeState = state.levelIndex === 3 ? 'relay-stage' : 'east-cistern';
         if (parcel.routeState === 'screw'
           && state.screwPumpActive
           && state.screwAngularVelocity > MIN_PUMP_SPEED
           && parcel.supportedBy === 'screw-blade'
           && getScrewLocalY(parcel.position) <= -42) {
-          parcel.routeState = 'east-cistern';
+          parcel.routeState = routeState;
           parcel.routeStep = 0;
           parcel.liftingState = 'routing';
           parcel.supportedBy = null;
         }
-        if (parcel.routeState === 'east-cistern') {
+        if (parcel.routeState === routeState) {
           if (state.screwPumpActive) {
-            this.moveAlongSecondaryRoute(parcel, deltaTime);
+            this.moveAlongSecondaryRoute(
+              parcel,
+              deltaTime,
+              state.levelIndex === 3 ? LEVEL_FOUR_SECONDARY_ROUTE : SECOND_CISTERN_ROUTE
+            );
           } else {
             parcel.routeState = 'screw';
             parcel.liftingState = 'falling';
@@ -73,8 +84,8 @@ export class WaterSystem {
     }
   }
 
-  moveAlongSecondaryRoute(parcel, deltaTime) {
-    const target = SECOND_CISTERN_ROUTE[parcel.routeStep];
+  moveAlongSecondaryRoute(parcel, deltaTime, route = SECOND_CISTERN_ROUTE) {
+    const target = route[parcel.routeStep];
     const dx = target.x - parcel.position.x;
     const dy = target.y - parcel.position.y;
     const distance = Math.hypot(dx, dy);
@@ -91,7 +102,7 @@ export class WaterSystem {
       parcel.position.x = target.x;
       parcel.position.y = target.y;
       parcel.routeStep += 1;
-      if (parcel.routeStep === SECOND_CISTERN_ROUTE.length) {
+      if (parcel.routeStep === route.length) {
         parcel.routeState = 'dropping';
         parcel.liftingState = 'falling';
         parcel.supportedBy = null;

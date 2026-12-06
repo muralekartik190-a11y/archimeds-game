@@ -1,7 +1,13 @@
 export const MIRROR_LEVEL_INDEX = 2;
 export const WIND_MIRROR_LEVEL_INDEX = 1;
+export const MIRROR_ARRAY_LEVEL_INDEX = 3;
 export const MIRROR_PANEL = { x: 520, y: 318 };
 export const MIRROR_SWITCH = { x: 499, y: 348, width: 42, height: 24 };
+export const ALIGNMENT_MIRRORS = [
+  { x: 260, y: 246, switch: { x: 239, y: 274, width: 42, height: 24 }, targetStep: 1 },
+  { x: 430, y: 282, switch: { x: 409, y: 310, width: 42, height: 24 }, targetStep: 3 },
+  { x: 586, y: 244, switch: { x: 565, y: 272, width: 42, height: 24 }, targetStep: 5 }
+];
 const MIRROR_LEVELS = [WIND_MIRROR_LEVEL_INDEX, MIRROR_LEVEL_INDEX];
 
 const ROTATION_STEP = Math.PI / 4;
@@ -10,6 +16,11 @@ const EPSILON = 1e-8;
 
 export class MirrorSystem {
   update(deltaTime, state, controls = {}) {
+    if (state.levelIndex === MIRROR_ARRAY_LEVEL_INDEX) {
+      this.updateArray(deltaTime, state, controls);
+      return;
+    }
+
     const panel = state.mirrorPanelsByLevel[state.levelIndex];
     if (!MIRROR_LEVELS.includes(state.levelIndex)) {
       state.mirrorAngle = panel.angle;
@@ -28,6 +39,40 @@ export class MirrorSystem {
     this.advance(panel, deltaTime);
     state.mirrorAngle = panel.angle;
     state.mirrorAngleStep = panel.angleStep;
+  }
+
+  updateArray(deltaTime, state, controls) {
+    const pointer = controls.pointer;
+    const toggles = controls.mirrorToggles || [];
+    state.alignmentMirrors.forEach((panel, index) => {
+      const bounds = ALIGNMENT_MIRRORS[index].switch;
+      const clickedSwitch = pointer?.pressed
+        && pointer.x >= bounds.x
+        && pointer.x <= bounds.x + bounds.width
+        && pointer.y >= bounds.y
+        && pointer.y <= bounds.y + bounds.height;
+      if (toggles[index] || clickedSwitch) this.toggle(panel);
+      this.advance(panel, deltaTime);
+    });
+
+    const alignments = state.alignmentMirrors.map((panel, index) => (
+      Math.max(0, Math.cos(
+        panel.angle - ALIGNMENT_MIRRORS[index].targetStep * ROTATION_STEP
+      ))
+    ));
+    state.mirrorWindAlignment = alignments.reduce((product, value) => product * value, 1);
+    state.mirrorConfigurationComplete = state.alignmentMirrors.every((panel, index) => (
+      panel.angleStep === ALIGNMENT_MIRRORS[index].targetStep
+      && !panel.animating
+      && panel.queuedSteps === 0
+    ));
+    if (!state.levelFailed
+      && state.mirrorConfigurationComplete
+      && state.deliveredWaterParcels >= state.requiredWaterParcels) {
+      state.levelComplete = true;
+    }
+    state.mirrorAngle = state.alignmentMirrors[0]?.angle ?? 0;
+    state.mirrorAngleStep = state.alignmentMirrors[0]?.angleStep ?? 0;
   }
 
   toggle(panel) {

@@ -59,6 +59,8 @@ export class GameState {
     this.mirrorAngle = 0;
     this.mirrorAngleStep = 0;
     this.mirrorWindAlignment = 1;
+    this.alignmentMirrors = [];
+    this.mirrorConfigurationComplete = false;
     this.mirrorPanelsByLevel = Array.from({ length: 5 }, () => ({
       angleStep: 0,
       angle: 0,

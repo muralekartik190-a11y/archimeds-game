@@ -2,7 +2,7 @@ const LEVELS = [
   { title: 'The First Lift', subtitle: 'A mechanical tutorial', scene: 'lift', color: '#b58e63', requiredWaterParcels: 1 },
   { title: 'A Thirsty Garden', subtitle: 'A wind-momentum challenge', scene: 'garden', color: '#83a398', requiredWaterParcels: 3, timeLimit: 75 },
   { title: 'Sun in a Dish', subtitle: 'A multi-parcel water challenge', scene: 'mirror', color: '#d3a66d', requiredWaterParcels: 5, parcelsPerCistern: [3, 2] },
-  { title: 'The Patient Wind', subtitle: 'A sail study', scene: 'wind', color: '#9eafba' },
+  { title: 'The Patient Wind', subtitle: 'A sail study', scene: 'wind', color: '#9eafba', requiredWaterParcels: 6, timeLimit: 120, parcelsPerCistern: [3, 3] },
   { title: 'The Great Exchange', subtitle: 'A compound study', scene: 'exchange', color: '#bf8971' }
 ];
 
@@ -66,17 +66,31 @@ export class LevelManager {
     this.state.requiredWaterParcels = LEVELS[index].requiredWaterParcels ?? 0;
     this.state.waterCollectionZones = index === 2
       ? [{ label: 'A', waterLevel: 0.82 }, { label: 'B', waterLevel: 0.82 }]
-      : [];
-    this.state.cisternWaterLevels = index === 2 ? [0.1, 0.3] : [];
+      : index === 3
+        ? [{ label: 'A', waterLevel: 0.88 }, { label: 'B', waterLevel: 0.88 }]
+        : [];
+    this.state.cisternWaterLevels = index === 2
+      ? [0.1, 0.3]
+      : index === 3
+        ? [0.1, 0.1]
+        : [];
     this.state.parcelsPerCistern = LEVELS[index].parcelsPerCistern ?? [];
-    this.state.deliveredParcelsByCistern = index === 2 ? [0, 0] : [];
+    this.state.deliveredParcelsByCistern = index === 2 || index === 3 ? [0, 0] : [];
+    this.state.alignmentMirrors = index === 3
+      ? [
+        { angleStep: 0, angle: 0, animationStartAngle: 0, targetAngle: 0, animationElapsed: 0, queuedSteps: 0, animating: false },
+        { angleStep: 0, angle: 0, animationStartAngle: 0, targetAngle: 0, animationElapsed: 0, queuedSteps: 0, animating: false },
+        { angleStep: 0, angle: 0, animationStartAngle: 0, targetAngle: 0, animationElapsed: 0, queuedSteps: 0, animating: false }
+      ]
+      : [];
+    this.state.mirrorConfigurationComplete = false;
     this.state.nextCollectionZoneIndex = 0;
     this.state.levelComplete = false;
     this.state.tutorialStep = 0;
     this.state.waterParcels = [];
     this.state.nextWaterParcelId = 1;
     this.state.lowerWaterLevel = 0.82;
-    this.state.upperWaterLevel = index === 2
+    this.state.upperWaterLevel = index === 2 || index === 3
       ? this.state.cisternWaterLevels.reduce((sum, level) => sum + level, 0)
       : 0.2;
     this.state.windWheelAngularVelocity = 0;
