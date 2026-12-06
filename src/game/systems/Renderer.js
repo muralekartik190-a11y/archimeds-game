@@ -1,5 +1,6 @@
 import {
   ALIGNMENT_MIRRORS,
+  FINALE_MIRRORS,
   MIRROR_PANEL,
   MIRROR_SWITCH,
   WIND_MIRROR_LEVEL_INDEX
@@ -76,6 +77,7 @@ export class Renderer {
     this.drawCrank(ctx, state.crankAngle);
     this.drawPumpStallStatus(ctx);
     if (state.collisionDebug) this.drawCollisionDebug(ctx);
+    if (state.campaignVictory) this.drawCampaignVictory(ctx);
   }
 
   drawCollisionDebug(ctx) {
@@ -204,9 +206,15 @@ export class Renderer {
     ctx.fillStyle = 'rgba(255, 239, 210, .9)';
     ctx.fillText(`${Math.round(strength * 100)}%`, 202, 154);
     const warning = this.state.windWarning;
-    ctx.fillStyle = warning ? '#f0a667' : 'rgba(255, 239, 210, .68)';
+    const levelFiveHazard = this.state.levelIndex === 4
+      && (this.state.windLull || this.state.windStrength > 0.88);
+    ctx.fillStyle = warning || levelFiveHazard ? '#ff8b69' : 'rgba(255, 239, 210, .68)';
     const status = warning
       ? `${warning} ${Math.ceil(this.state.windWarningSeconds)}s`
+      : this.state.levelIndex === 4 && this.state.windLull
+        ? 'DEEP LULL · HOLD MOMENTUM'
+        : this.state.levelIndex === 4 && this.state.windStrength > 0.88
+          ? 'SEVERE GUST'
       : this.state.windLull
         ? 'LOW WIND'
         : this.state.windGustState.toUpperCase();
@@ -216,17 +224,26 @@ export class Renderer {
 
   drawPumpStallStatus(ctx) {
     const { pumpStalled, pumpStallWarning, pumpStallRisk } = this.state;
-    if (!pumpStalled && !pumpStallWarning) return;
+    if (!pumpStalled && !pumpStallWarning && this.state.levelIndex !== 4) return;
 
     ctx.save();
     ctx.textAlign = 'right';
     ctx.font = '9px "DM Mono", monospace';
-    ctx.fillStyle = pumpStalled ? '#ff8b69' : '#f0c77e';
-    ctx.fillText(pumpStalled ? 'PUMP STALLED — TURN TO RECOVER' : 'LOW MOMENTUM — STALL RISK', 904, 169);
-    ctx.fillStyle = 'rgba(255, 239, 210, .26)';
-    ctx.fillRect(804, 174, 100, 3);
-    ctx.fillStyle = pumpStalled ? '#ff8b69' : '#f0c77e';
-    ctx.fillRect(804, 174, 100 * pumpStallRisk, 3);
+    if (pumpStalled || pumpStallWarning) {
+      ctx.fillStyle = pumpStalled ? '#ff8b69' : '#f0c77e';
+      ctx.fillText(pumpStalled ? 'PUMP STALLED — TURN TO RECOVER' : 'LOW MOMENTUM — STALL RISK', 904, 169);
+      ctx.fillStyle = 'rgba(255, 239, 210, .26)';
+      ctx.fillRect(804, 174, 100, 3);
+      ctx.fillStyle = pumpStalled ? '#ff8b69' : '#f0c77e';
+      ctx.fillRect(804, 174, 100 * pumpStallRisk, 3);
+    }
+    if (this.state.levelIndex === 4) {
+      ctx.fillStyle = this.state.secondaryPumpWarning ? '#ff8b69' : '#d5e2a2';
+      const message = this.state.secondaryPumpActive
+        ? `SECOND SCREW WINDOW · ${this.state.secondaryPumpWindowRemaining.toFixed(1)}s`
+        : `SECOND SCREW PAUSED · OPENS IN ${this.state.secondaryPumpWindowRemaining.toFixed(1)}s`;
+      ctx.fillText(message, 904, 185);
+    }
     ctx.restore();
   }
 
@@ -245,7 +262,7 @@ export class Renderer {
     this.drawGround(ctx, colors);
     this.drawParticles(ctx, level.scene, time);
     this.drawAnnotation(ctx, colors);
-    if (this.state.levelIndex === 3) {
+    if (this.state.levelIndex === 3 || this.state.levelIndex === 4) {
       this.drawMirrorArray(ctx);
     } else if (level.scene === 'mirror' || this.state.levelIndex === WIND_MIRROR_LEVEL_INDEX) {
       this.drawMirrorSystem(ctx);
@@ -473,8 +490,12 @@ export class Renderer {
     ctx.beginPath();
     ctx.moveTo(597, 304); ctx.lineTo(597, 337); ctx.lineTo(682, 337); ctx.lineTo(682, 300);
     ctx.stroke();
-    if (this.state.levelIndex === 2 || this.state.levelIndex === 3) this.drawSecondaryLiftRoute(ctx);
-    if (this.state.levelIndex === 3) this.drawWindBaffle(ctx);
+    if (this.state.levelIndex >= 2 && this.state.levelIndex <= 4) this.drawSecondaryLiftRoute(ctx);
+    if (this.state.levelIndex === 3 || this.state.levelIndex === 4) this.drawWindBaffle(ctx);
+    if (this.state.levelIndex === 4) {
+      this.drawFinaleSecondaryScrew(ctx);
+      this.drawFinaleTimingGate(ctx, time);
+    }
     if (this.state.screwPumpFlowRate > 0) {
       ctx.fillStyle = '#79b2ac';
       ctx.fillRect(603, 331, 72, 4);
@@ -797,6 +818,9 @@ export class Renderer {
     if (this.state.levelIndex === 3) {
       ctx.lineTo(716, 258);
       ctx.lineTo(744, 258);
+    } else if (this.state.levelIndex === 4) {
+      ctx.lineTo(722, 288);
+      ctx.lineTo(746, 322);
     } else {
       ctx.lineTo(744, 270);
     }
@@ -810,6 +834,9 @@ export class Renderer {
     if (this.state.levelIndex === 3) {
       ctx.lineTo(716, 258);
       ctx.lineTo(744, 258);
+    } else if (this.state.levelIndex === 4) {
+      ctx.lineTo(722, 288);
+      ctx.lineTo(746, 322);
     } else {
       ctx.lineTo(744, 270);
     }
@@ -831,16 +858,28 @@ export class Renderer {
       ctx.fillStyle = '#fff0d3';
       ctx.font = '7px "DM Mono", monospace';
       ctx.fillText('STAGE II', 706, 248);
+    } else if (this.state.levelIndex === 4) {
+      ctx.fillStyle = '#fff0d3';
+      ctx.font = '7px "DM Mono", monospace';
+      ctx.fillText('TRANSFER TO SCREW II', 690, 313);
     }
     if (this.state.waterParcels.some((parcel) => (
-      parcel.routeState === 'east-cistern' || parcel.routeState === 'relay-stage'
+      parcel.routeState === 'east-cistern'
+      || parcel.routeState === 'relay-stage'
+      || parcel.routeState === 'finale-primary'
+      || parcel.routeState.startsWith('secondary-')
     ))) {
       ctx.strokeStyle = '#b7d9c7';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(694, 288);
       ctx.lineTo(700, 270);
-      ctx.lineTo(744, 270);
+      if (this.state.levelIndex === 4) {
+        ctx.lineTo(722, 288);
+        ctx.lineTo(746, 322);
+      } else {
+        ctx.lineTo(744, 270);
+      }
       ctx.stroke();
     }
     ctx.restore();
@@ -862,6 +901,62 @@ export class Renderer {
     ctx.font = '7px "DM Mono", monospace';
     ctx.fillText('WIND BAFFLE', 617, 268);
     ctx.restore();
+  }
+
+  drawFinaleSecondaryScrew(ctx) {
+    ctx.save();
+    ctx.translate(748, 337);
+    ctx.fillStyle = '#4d3a2d';
+    ctx.fillRect(-10, -38, 20, 72);
+    ctx.fillStyle = '#a87a4b';
+    ctx.fillRect(-7, -35, 14, 66);
+    ctx.strokeStyle = this.state.secondaryPumpActive ? '#d5e2a2' : '#edc98e';
+    ctx.lineWidth = 3;
+    for (let y = -31; y <= 25; y += 14) {
+      const direction = Math.sin(this.state.elapsedTime * 3 + y * .08);
+      ctx.beginPath();
+      ctx.moveTo(-8, y + direction * 3);
+      ctx.lineTo(8, y + 8 - direction * 3);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#e8cb9a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -40);
+    ctx.lineTo(0, 36);
+    ctx.stroke();
+    ctx.fillStyle = '#63462f';
+    ctx.beginPath();
+    ctx.arc(0, -40, 4, 0, Math.PI * 2);
+    ctx.arc(0, 36, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = this.state.secondaryPumpWarning ? '#ff8b69' : '#fff0d3';
+    ctx.font = '7px "DM Mono", monospace';
+    ctx.fillText('SCREW II · TIMED', 754, 345);
+  }
+
+  drawFinaleTimingGate(ctx, time) {
+    const gateAngle = Math.sin(time * 1.4) * .55;
+    ctx.save();
+    ctx.translate(652, 326);
+    ctx.rotate(gateAngle);
+    ctx.strokeStyle = '#573f30';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(0, -17);
+    ctx.lineTo(0, 15);
+    ctx.stroke();
+    ctx.strokeStyle = this.state.windLull ? '#ff8b69' : '#e2bd82';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-8, 15);
+    ctx.lineTo(8, 15);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#fff0d3';
+    ctx.font = '7px "DM Mono", monospace';
+    ctx.fillText('SWING GATE', 625, 305);
   }
 
   drawMirrorSystem(ctx) {
@@ -949,7 +1044,8 @@ export class Renderer {
 
   drawMirrorArray(ctx) {
     ctx.save();
-    ALIGNMENT_MIRRORS.forEach((config, index) => {
+    const mirrorConfigs = this.state.levelIndex === 4 ? FINALE_MIRRORS : ALIGNMENT_MIRRORS;
+    mirrorConfigs.forEach((config, index) => {
       const panel = this.state.alignmentMirrors[index];
       const { x, y, switch: switchBounds, targetStep } = config;
       const switchCenterX = switchBounds.x + switchBounds.width / 2;
@@ -1020,7 +1116,8 @@ export class Renderer {
       ctx.fillStyle = '#fff0d3';
       ctx.fillText(`M${index + 1} ${String((degrees + 360) % 360).padStart(3, '0')}°`, x, y - 16);
       ctx.fillStyle = 'rgba(255, 240, 212, .86)';
-      ctx.fillText(`TARGET ${String(targetStep * 45).padStart(3, '0')}° · ${['J', 'K', 'L'][index]}`, switchCenterX, switchBounds.y + switchBounds.height + 11);
+      const key = ['J', 'K', 'L', 'I'][index];
+      ctx.fillText(`TARGET ${String(targetStep * 45).padStart(3, '0')}° · ${key}`, switchCenterX, switchBounds.y + switchBounds.height + 11);
     });
     ctx.textAlign = 'left';
     ctx.restore();
@@ -1092,13 +1189,13 @@ export class Renderer {
     ctx.textAlign = 'left';
     ctx.fillText('WIND WHEEL', 733, 205);
     ctx.fillText(
-      this.state.levelIndex === 2 || this.state.levelIndex === 3
+      this.state.levelIndex >= 2 && this.state.levelIndex <= 4
         ? 'CISTERNS A / B'
         : 'UPPER CISTERN',
       675,
       269
     );
-    ctx.fillText('WATER SCREW', 591, 407);
+    ctx.fillText(this.state.levelIndex === 4 ? 'SCREWS I / II' : 'WATER SCREW', 591, 407);
     if (this.state.levelIndex === 0) {
       ctx.fillText('LOWER BASIN', 711, 450);
       ctx.fillText('CRANK', 256, 410);
@@ -1188,6 +1285,12 @@ export class Renderer {
           : this.state.mirrorConfigurationComplete
             ? 'MIRRORS ALIGNED — KEEP CRANKING THROUGH THE GUST CYCLE'
             : 'SET MIRRORS TO 045° / 135° / 225° WITH J / K / L';
+      } else if (this.state.levelIndex === 4) {
+        message = this.state.levelComplete
+          ? 'FINAL LIFT COMPLETE — CAMPAIGN VICTORY'
+          : this.state.mirrorConfigurationComplete
+            ? 'MIRRORS LOCKED — TIME THE SECOND SCREW WINDOW'
+            : 'ALIGN FOUR MIRRORS TO 045° / 135° / 225° / 315°';
       } else if (this.state.levelFailed) {
         message = 'TIME EXPIRED — SELECT LEVEL 2 TO RETRY';
       } else if (this.state.levelComplete) {
@@ -1225,6 +1328,19 @@ export class Renderer {
           904,
           535
         );
+      } else if (this.state.levelIndex === 4) {
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `A/D OR DRAG · J/K/L/I MIRRORS · KEEP BOTH SCREWS TURNING`,
+          56,
+          535
+        );
+        ctx.textAlign = 'right';
+        ctx.fillText(
+          `A ${this.state.deliveredParcelsByCistern[0]}/4 · B ${this.state.deliveredParcelsByCistern[1]}/4 · ${Math.ceil(this.state.levelTimeRemaining)}s`,
+          904,
+          535
+        );
       } else {
         ctx.textAlign = 'left';
         ctx.fillText(
@@ -1254,5 +1370,32 @@ export class Renderer {
       ctx.textAlign = 'left';
       ctx.fillText(`0${index + 1}   ${level.title.toUpperCase()}`, x, 570);
     });
+  }
+
+  drawCampaignVictory(ctx) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(24, 28, 25, .88)';
+    ctx.fillRect(0, 0, 960, 600);
+    ctx.strokeStyle = '#d5b67b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(176, 142, 608, 316);
+    ctx.fillStyle = '#d5e2a2';
+    ctx.textAlign = 'center';
+    ctx.font = '10px "DM Mono", monospace';
+    ctx.fillText('ALL FIVE FIELD STUDIES COMPLETE', 480, 194);
+    ctx.fillStyle = '#fff0d3';
+    ctx.font = 'italic 38px "Playfair Display", Georgia, serif';
+    ctx.fillText('The Great Exchange', 480, 254);
+    ctx.fillStyle = '#e2bd82';
+    ctx.font = '13px "DM Mono", monospace';
+    ctx.fillText('CAMPAIGN VICTORY', 480, 292);
+    ctx.fillStyle = 'rgba(255, 239, 210, .9)';
+    ctx.font = '10px "DM Mono", monospace';
+    ctx.fillText('EIGHT PARCELS DELIVERED · FOUR MIRRORS ALIGNED', 480, 338);
+    ctx.fillText('THE WORKSHOP IS IN BALANCE', 480, 365);
+    ctx.fillStyle = 'rgba(255, 239, 210, .72)';
+    ctx.font = '9px "DM Mono", monospace';
+    ctx.fillText('SELECT ANY STUDY BELOW TO PLAY AGAIN', 480, 414);
+    ctx.restore();
   }
 }

@@ -13,12 +13,13 @@ const SCREW_ANGLE = -0.35;
 const SCREW_LOWER_Y = 68;
 const SCREW_RADIUS = 16;
 const SCREW_PHASE_PER_PIXEL = 0.11;
-const STALL_THRESHOLDS = [Infinity, 0.82, 0.9, 0.98, 1.06];
-const STALL_GRACE_SECONDS = [Infinity, 2.8, 2.3, 1.9, 1.5];
+const STALL_THRESHOLDS = [Infinity, 0.82, 0.9, 0.98, 1.18];
+const STALL_GRACE_SECONDS = [Infinity, 2.8, 2.3, 1.9, 1.2];
 const RECOVERY_SECONDS = 0.35;
 const LEVEL_TWO_RESISTANCE = 0.42;
 const LEVEL_THREE_RESISTANCE = 0.9;
 const LEVEL_FOUR_RESISTANCE = 1.28;
+const LEVEL_FIVE_RESISTANCE = 1.65;
 
 export class ScrewPump {
   update(deltaTime, state) {
@@ -68,7 +69,9 @@ export class ScrewPump {
         ? LEVEL_THREE_RESISTANCE
         : state.levelIndex === 3
           ? LEVEL_FOUR_RESISTANCE
-          : 0;
+          : state.levelIndex === 4
+            ? LEVEL_FIVE_RESISTANCE
+            : 0;
     state.mechanicalResistance = mechanicalResistance;
     const parcelLimit = getParcelLimit(state);
     const hasCapacity = !objectiveComplete
@@ -79,11 +82,28 @@ export class ScrewPump {
       ? speed >= PUMP_STOP_SPEED
       : speed >= PUMP_START_SPEED;
     state.screwPumpActive = state.screwPumpActive && !state.pumpStalled;
+    if (state.levelIndex === 4) {
+      state.secondaryPumpPhase = (state.elapsedTime + 1.7) % 8;
+      state.secondaryPumpWindowRemaining = state.secondaryPumpPhase < 4.5
+        ? 4.5 - state.secondaryPumpPhase
+        : 8 - state.secondaryPumpPhase;
+      state.secondaryPumpActive = state.screwPumpActive
+        && speed >= MIN_PUMP_SPEED
+        && state.secondaryPumpPhase < 4.5;
+      state.secondaryPumpWarning = !state.secondaryPumpActive
+        && state.secondaryPumpPhase >= 4.5;
+    } else {
+      state.secondaryPumpActive = false;
+      state.secondaryPumpWarning = false;
+      state.secondaryPumpWindowRemaining = 0;
+      state.secondaryPumpPhase = 0;
+    }
     state.screwPumpFlowRate = state.screwPumpActive && hasCapacity
       ? Math.min(MAX_FLOW_RATE, Math.max(0, speed - MIN_PUMP_SPEED) * FLOW_PER_RADIAN)
       : 0;
     state.screwPumpLoadTorque = state.screwPumpActive
       ? OPERATING_LOAD + state.upperWaterLevel * 0.35 + mechanicalResistance
+        + (state.secondaryPumpActive ? 0.38 : 0)
       : BEARING_LOAD;
 
     for (const parcel of state.waterParcels) {
@@ -118,9 +138,9 @@ export class ScrewPump {
       && getReservedUpperWater(state) + PARCEL_VOLUME <= 1
       && state.waterParcels.length < parcelLimit) {
       const sourceZoneIndex = getNextCollectionZone(state);
-      if ((state.levelIndex === 2 || state.levelIndex === 3) && sourceZoneIndex < 0) break;
+      if (state.levelIndex >= 2 && state.levelIndex <= 4 && sourceZoneIndex < 0) break;
       state.screwPumpAccumulator -= 1;
-      if (state.levelIndex === 2 || state.levelIndex === 3) {
+      if (state.levelIndex >= 2 && state.levelIndex <= 4) {
         state.waterCollectionZones[sourceZoneIndex].waterLevel -= PARCEL_VOLUME;
         state.nextCollectionZoneIndex = (sourceZoneIndex + 1) % state.waterCollectionZones.length;
       } else {
@@ -152,7 +172,7 @@ export class ScrewPump {
       liftingState: 'lifting',
       supportedBy: 'screw-blade',
       collectionZoneId: sourceZoneIndex,
-      targetCisternId: state.levelIndex === 2 || state.levelIndex === 3 ? sourceZoneIndex : 0,
+      targetCisternId: state.levelIndex >= 2 && state.levelIndex <= 4 ? sourceZoneIndex : 0,
       routeState: 'screw',
       routeStep: 0,
       age: 0
@@ -167,19 +187,19 @@ function getParcelLimit(state) {
 }
 
 function getReservedUpperWater(state) {
-  const cisternWater = state.levelIndex === 2 || state.levelIndex === 3
+  const cisternWater = state.levelIndex >= 2 && state.levelIndex <= 4
     ? state.cisternWaterLevels.reduce((sum, level) => sum + level, 0)
     : state.upperWaterLevel;
   return cisternWater + state.waterParcels.reduce((sum, parcel) => sum + parcel.volume, 0);
 }
 
 function hasCollectionWater(state) {
-  if (state.levelIndex !== 2 && state.levelIndex !== 3) return state.lowerWaterLevel >= PARCEL_VOLUME;
+  if (state.levelIndex < 2 || state.levelIndex > 4) return state.lowerWaterLevel >= PARCEL_VOLUME;
   return state.waterCollectionZones.some((zone) => zone.waterLevel >= PARCEL_VOLUME);
 }
 
 function getNextCollectionZone(state) {
-  if (state.levelIndex !== 2 && state.levelIndex !== 3) return 0;
+  if (state.levelIndex < 2 || state.levelIndex > 4) return 0;
 
   const pendingParcels = state.waterCollectionZones.map((_zone, index) => (
     state.waterParcels.filter((parcel) => parcel.targetCisternId === index).length

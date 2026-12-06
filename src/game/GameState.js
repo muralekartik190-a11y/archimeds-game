@@ -29,6 +29,7 @@ export class GameState {
     this.deliveredParcelsByCistern = [];
     this.nextCollectionZoneIndex = 0;
     this.levelComplete = false;
+    this.campaignVictory = false;
     this.levelFailed = false;
     this.levelTimeLimit = 0;
     this.levelTimeRemaining = 0;
@@ -61,6 +62,10 @@ export class GameState {
     this.mirrorWindAlignment = 1;
     this.alignmentMirrors = [];
     this.mirrorConfigurationComplete = false;
+    this.secondaryPumpActive = false;
+    this.secondaryPumpWarning = false;
+    this.secondaryPumpWindowRemaining = 0;
+    this.secondaryPumpPhase = 0;
     this.mirrorPanelsByLevel = Array.from({ length: 5 }, () => ({
       angleStep: 0,
       angle: 0,

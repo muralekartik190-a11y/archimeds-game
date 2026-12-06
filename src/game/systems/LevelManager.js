@@ -3,7 +3,7 @@ const LEVELS = [
   { title: 'A Thirsty Garden', subtitle: 'A wind-momentum challenge', scene: 'garden', color: '#83a398', requiredWaterParcels: 3, timeLimit: 75 },
   { title: 'Sun in a Dish', subtitle: 'A multi-parcel water challenge', scene: 'mirror', color: '#d3a66d', requiredWaterParcels: 5, parcelsPerCistern: [3, 2] },
   { title: 'The Patient Wind', subtitle: 'A sail study', scene: 'wind', color: '#9eafba', requiredWaterParcels: 6, timeLimit: 120, parcelsPerCistern: [3, 3] },
-  { title: 'The Great Exchange', subtitle: 'A compound study', scene: 'exchange', color: '#bf8971' }
+  { title: 'The Great Exchange', subtitle: 'A high-pressure finale', scene: 'exchange', color: '#bf8971', requiredWaterParcels: 8, timeLimit: 150, parcelsPerCistern: [4, 4] }
 ];
 
 export class LevelManager {
@@ -43,6 +43,7 @@ export class LevelManager {
     this.state.levelTimeLimit = LEVELS[index].timeLimit ?? 0;
     this.state.levelTimeRemaining = this.state.levelTimeLimit;
     this.state.levelFailed = false;
+    this.state.campaignVictory = false;
     this.state.mechanicalResistance = 0;
     this.state.mirrorWindAlignment = 1;
     this.state.crankAngle = -Math.PI / 4;
@@ -68,21 +69,27 @@ export class LevelManager {
       ? [{ label: 'A', waterLevel: 0.82 }, { label: 'B', waterLevel: 0.82 }]
       : index === 3
         ? [{ label: 'A', waterLevel: 0.88 }, { label: 'B', waterLevel: 0.88 }]
+        : index === 4
+          ? [{ label: 'A', waterLevel: 0.94 }, { label: 'B', waterLevel: 0.94 }]
         : [];
     this.state.cisternWaterLevels = index === 2
       ? [0.1, 0.3]
       : index === 3
         ? [0.1, 0.1]
+        : index === 4
+          ? [0.08, 0.08]
         : [];
     this.state.parcelsPerCistern = LEVELS[index].parcelsPerCistern ?? [];
-    this.state.deliveredParcelsByCistern = index === 2 || index === 3 ? [0, 0] : [];
+    this.state.deliveredParcelsByCistern = index >= 2 && index <= 4 ? [0, 0] : [];
     this.state.alignmentMirrors = index === 3
-      ? [
-        { angleStep: 0, angle: 0, animationStartAngle: 0, targetAngle: 0, animationElapsed: 0, queuedSteps: 0, animating: false },
-        { angleStep: 0, angle: 0, animationStartAngle: 0, targetAngle: 0, animationElapsed: 0, queuedSteps: 0, animating: false },
-        { angleStep: 0, angle: 0, animationStartAngle: 0, targetAngle: 0, animationElapsed: 0, queuedSteps: 0, animating: false }
-      ]
-      : [];
+      ? createMirrorPanels(3)
+      : index === 4
+        ? createMirrorPanels(4)
+        : [];
+    this.state.secondaryPumpActive = false;
+    this.state.secondaryPumpWarning = false;
+    this.state.secondaryPumpWindowRemaining = 0;
+    this.state.secondaryPumpPhase = 0;
     this.state.mirrorConfigurationComplete = false;
     this.state.nextCollectionZoneIndex = 0;
     this.state.levelComplete = false;
@@ -90,7 +97,7 @@ export class LevelManager {
     this.state.waterParcels = [];
     this.state.nextWaterParcelId = 1;
     this.state.lowerWaterLevel = 0.82;
-    this.state.upperWaterLevel = index === 2 || index === 3
+    this.state.upperWaterLevel = index >= 2 && index <= 4
       ? this.state.cisternWaterLevels.reduce((sum, level) => sum + level, 0)
       : 0.2;
     this.state.windWheelAngularVelocity = 0;
@@ -130,4 +137,16 @@ export class LevelManager {
       }
     });
   }
+}
+
+function createMirrorPanels(count) {
+  return Array.from({ length: count }, () => ({
+    angleStep: 0,
+    angle: 0,
+    animationStartAngle: 0,
+    targetAngle: 0,
+    animationElapsed: 0,
+    queuedSteps: 0,
+    animating: false
+  }));
 }

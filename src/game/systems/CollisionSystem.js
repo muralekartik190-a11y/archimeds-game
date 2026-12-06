@@ -132,7 +132,10 @@ export class CollisionSystem {
       const onSecondaryRoute = (state.levelIndex === 2
         && (parcel.routeState === 'east-cistern' || parcel.routeState === 'dropping'))
         || (state.levelIndex === 3
-          && (parcel.routeState === 'relay-stage' || parcel.routeState === 'dropping'));
+          && (parcel.routeState === 'relay-stage' || parcel.routeState === 'dropping'))
+        || (state.levelIndex === 4
+          && ['finale-primary', 'secondary-wait', 'secondary-lifting', 'dropping']
+            .includes(parcel.routeState));
       if (!onSecondaryRoute) {
         this.resolveScrewBlade(parcel, state);
         this.resolveScrewShaft(parcel);
@@ -140,7 +143,7 @@ export class CollisionSystem {
       this.resolveMechanicalObstacles(parcel, state);
       this.resolveBasinWalls(parcel, state);
       this.resolvePipeWalls(parcel, onSecondaryRoute);
-      if (parcel.routeState !== 'east-cistern' && parcel.routeState !== 'relay-stage') {
+      if (!onSecondaryRoute) {
         this.resolveCisternWalls(parcel, state);
       }
 
@@ -149,7 +152,7 @@ export class CollisionSystem {
         parcel.liftingState = 'delivered';
         if (state.requiredWaterParcels > 0) {
           state.deliveredWaterParcels += 1;
-          if (state.levelIndex === 2 || state.levelIndex === 3) {
+          if (state.levelIndex >= 2 && state.levelIndex <= 4) {
             const cisternIndex = parcel.targetCisternId;
             state.cisternWaterLevels[cisternIndex] = Math.min(
               1,
@@ -158,7 +161,9 @@ export class CollisionSystem {
             state.deliveredParcelsByCistern[cisternIndex] += 1;
           }
           state.levelComplete = state.deliveredWaterParcels >= state.requiredWaterParcels
-            && (state.levelIndex !== 3 || state.mirrorConfigurationComplete);
+            && (state.levelIndex !== 3 && state.levelIndex !== 4
+              || state.mirrorConfigurationComplete);
+          if (state.levelIndex === 4 && state.levelComplete) state.campaignVictory = true;
         }
         state.waterParcels.splice(i, 1);
       }
@@ -231,7 +236,7 @@ export class CollisionSystem {
     this.resolveCircle(parcel, { x: 570, y: 354 }, 24, 'drive-gear');
     this.resolveCircle(parcel, { x: 616, y: 354 }, 14, 'pinion-gear');
     this.resolveSegment(parcel, { x: 570, y: 354 }, { x: 624, y: 354 }, parcel.radius + 3.5, 'drive-shaft');
-    if (state.levelIndex === 3) {
+    if (state.levelIndex === 3 || state.levelIndex === 4) {
       this.resolveSegment(
         parcel,
         { x: 646, y: 276 },
@@ -246,7 +251,7 @@ export class CollisionSystem {
     for (const [start, end] of BASIN_WALLS) {
       this.resolveSegment(parcel, start, end, parcel.radius + 2, 'basin');
     }
-    if (state.levelIndex === 2 || state.levelIndex === 3) {
+    if (state.levelIndex >= 2 && state.levelIndex <= 4) {
       this.resolveSegment(
         parcel,
         { x: 744, y: 381 },
@@ -275,7 +280,7 @@ export class CollisionSystem {
       && parcel.position.x >= 666 && parcel.position.x <= 710
       && parcel.position.y >= CISTERN.bottom - parcel.radius;
     const walls = parcel.targetCisternId !== undefined
-      && (state.levelIndex === 2 || state.levelIndex === 3)
+      && (state.levelIndex >= 2 && state.levelIndex <= 4)
       ? LEVEL_THREE_CISTERN_WALLS
       : CISTERN_WALLS;
     for (const wall of walls) {
@@ -425,7 +430,7 @@ export class CollisionSystem {
   }
 
   transferToCistern(parcel, state) {
-    if (state.levelIndex === 2 || state.levelIndex === 3) {
+    if (state.levelIndex >= 2 && state.levelIndex <= 4) {
       return this.transferToLevelThreeCistern(parcel, state);
     }
 
@@ -448,6 +453,20 @@ export class CollisionSystem {
       - (CISTERN.bottom - CISTERN.top - 25) * state.cisternWaterLevels[targetCistern];
     const previousPosition = parcel.previousPosition;
     if (!previousPosition) return false;
+
+    if (state.levelIndex === 4) {
+      const insideTargetCistern = targetCistern === 0
+        ? parcel.position.x >= CISTERN.left + parcel.radius
+          && parcel.position.x <= 718 - parcel.radius
+          && parcel.position.y >= CISTERN.top + parcel.radius
+          && parcel.position.y <= waterSurface + parcel.radius
+        : parcel.routeState === 'dropping'
+          && parcel.position.x >= 722 + parcel.radius
+          && parcel.position.x <= CISTERN.right - parcel.radius
+          && parcel.position.y >= waterSurface - parcel.radius
+          && parcel.position.y <= CISTERN.bottom - parcel.radius;
+      if (insideTargetCistern) return true;
+    }
 
     if (targetCistern === 0) {
       if (state.levelIndex === 3) {

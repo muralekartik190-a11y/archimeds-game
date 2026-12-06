@@ -16,6 +16,15 @@ const LEVEL_FOUR_SECONDARY_ROUTE = [
   { x: 744, y: 258 },
   { x: 744, y: 274 }
 ];
+const FINALE_PRIMARY_ROUTE = [
+  { x: 700, y: 270 },
+  { x: 722, y: 288 },
+  { x: 746, y: 322 }
+];
+const FINALE_SECONDARY_ROUTE = [
+  { x: 748, y: 304 },
+  { x: 744, y: 278 }
+];
 
 export class WaterSystem {
   update(deltaTime, state) {
@@ -25,8 +34,12 @@ export class WaterSystem {
       parcel.previousPosition = { ...parcel.position };
       parcel.age += deltaTime;
 
-      if ((state.levelIndex === 2 || state.levelIndex === 3) && parcel.targetCisternId === 1) {
-        const routeState = state.levelIndex === 3 ? 'relay-stage' : 'east-cistern';
+      if (state.levelIndex >= 2 && state.levelIndex <= 4 && parcel.targetCisternId === 1) {
+        const routeState = state.levelIndex === 2
+          ? 'east-cistern'
+          : state.levelIndex === 3
+            ? 'relay-stage'
+            : 'finale-primary';
         if (parcel.routeState === 'screw'
           && state.screwPumpActive
           && state.screwAngularVelocity > MIN_PUMP_SPEED
@@ -42,11 +55,29 @@ export class WaterSystem {
             this.moveAlongSecondaryRoute(
               parcel,
               deltaTime,
-              state.levelIndex === 3 ? LEVEL_FOUR_SECONDARY_ROUTE : SECOND_CISTERN_ROUTE
+              state.levelIndex === 4
+                ? FINALE_PRIMARY_ROUTE
+                : state.levelIndex === 3
+                  ? LEVEL_FOUR_SECONDARY_ROUTE
+                  : SECOND_CISTERN_ROUTE,
+              state.levelIndex === 4 ? 'secondary-wait' : 'dropping'
             );
-          } else {
+          } else if (state.levelIndex !== 4) {
             parcel.routeState = 'screw';
             parcel.liftingState = 'falling';
+          }
+          continue;
+        }
+        if (state.levelIndex === 4 && parcel.routeState === 'secondary-wait') {
+          if (state.secondaryPumpActive) {
+            parcel.routeState = 'secondary-lifting';
+            parcel.routeStep = 0;
+          }
+          continue;
+        }
+        if (state.levelIndex === 4 && parcel.routeState === 'secondary-lifting') {
+          if (state.secondaryPumpActive) {
+            this.moveAlongSecondaryRoute(parcel, deltaTime, FINALE_SECONDARY_ROUTE, 'dropping');
           }
           continue;
         }
@@ -84,7 +115,7 @@ export class WaterSystem {
     }
   }
 
-  moveAlongSecondaryRoute(parcel, deltaTime, route = SECOND_CISTERN_ROUTE) {
+  moveAlongSecondaryRoute(parcel, deltaTime, route = SECOND_CISTERN_ROUTE, finalState = 'dropping') {
     const target = route[parcel.routeStep];
     const dx = target.x - parcel.position.x;
     const dy = target.y - parcel.position.y;
@@ -103,7 +134,7 @@ export class WaterSystem {
       parcel.position.y = target.y;
       parcel.routeStep += 1;
       if (parcel.routeStep === route.length) {
-        parcel.routeState = 'dropping';
+        parcel.routeState = finalState;
         parcel.liftingState = 'falling';
         parcel.supportedBy = null;
         parcel.velocity.x = 0;

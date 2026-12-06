@@ -8,6 +8,12 @@ export const ALIGNMENT_MIRRORS = [
   { x: 430, y: 282, switch: { x: 409, y: 310, width: 42, height: 24 }, targetStep: 3 },
   { x: 586, y: 244, switch: { x: 565, y: 272, width: 42, height: 24 }, targetStep: 5 }
 ];
+export const FINALE_MIRRORS = [
+  { x: 224, y: 246, switch: { x: 203, y: 274, width: 42, height: 24 }, targetStep: 1 },
+  { x: 374, y: 282, switch: { x: 353, y: 310, width: 42, height: 24 }, targetStep: 3 },
+  { x: 524, y: 246, switch: { x: 503, y: 274, width: 42, height: 24 }, targetStep: 5 },
+  { x: 674, y: 282, switch: { x: 653, y: 310, width: 42, height: 24 }, targetStep: 7 }
+];
 const MIRROR_LEVELS = [WIND_MIRROR_LEVEL_INDEX, MIRROR_LEVEL_INDEX];
 
 const ROTATION_STEP = Math.PI / 4;
@@ -16,7 +22,7 @@ const EPSILON = 1e-8;
 
 export class MirrorSystem {
   update(deltaTime, state, controls = {}) {
-    if (state.levelIndex === MIRROR_ARRAY_LEVEL_INDEX) {
+    if (state.levelIndex === MIRROR_ARRAY_LEVEL_INDEX || state.levelIndex === 4) {
       this.updateArray(deltaTime, state, controls);
       return;
     }
@@ -42,10 +48,11 @@ export class MirrorSystem {
   }
 
   updateArray(deltaTime, state, controls) {
+    const mirrorConfigs = state.levelIndex === 4 ? FINALE_MIRRORS : ALIGNMENT_MIRRORS;
     const pointer = controls.pointer;
     const toggles = controls.mirrorToggles || [];
     state.alignmentMirrors.forEach((panel, index) => {
-      const bounds = ALIGNMENT_MIRRORS[index].switch;
+      const bounds = mirrorConfigs[index].switch;
       const clickedSwitch = pointer?.pressed
         && pointer.x >= bounds.x
         && pointer.x <= bounds.x + bounds.width
@@ -57,12 +64,12 @@ export class MirrorSystem {
 
     const alignments = state.alignmentMirrors.map((panel, index) => (
       Math.max(0, Math.cos(
-        panel.angle - ALIGNMENT_MIRRORS[index].targetStep * ROTATION_STEP
+        panel.angle - mirrorConfigs[index].targetStep * ROTATION_STEP
       ))
     ));
     state.mirrorWindAlignment = alignments.reduce((product, value) => product * value, 1);
     state.mirrorConfigurationComplete = state.alignmentMirrors.every((panel, index) => (
-      panel.angleStep === ALIGNMENT_MIRRORS[index].targetStep
+      panel.angleStep === mirrorConfigs[index].targetStep
       && !panel.animating
       && panel.queuedSteps === 0
     ));
@@ -70,6 +77,7 @@ export class MirrorSystem {
       && state.mirrorConfigurationComplete
       && state.deliveredWaterParcels >= state.requiredWaterParcels) {
       state.levelComplete = true;
+      if (state.levelIndex === 4) state.campaignVictory = true;
     }
     state.mirrorAngle = state.alignmentMirrors[0]?.angle ?? 0;
     state.mirrorAngleStep = state.alignmentMirrors[0]?.angleStep ?? 0;
