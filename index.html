@@ -17,6 +17,7 @@
         </a>
         <p class="edition">A STUDY IN MOTION <span>—</span> VOL. I</p>
         <span class="status"><i aria-hidden="true"></i> SYSTEMS ONLINE</span>
+        <div class="game-actions"><button id="pause-button" class="utility-button" type="button">Ⅱ Pause</button><button id="mute-button" class="utility-button" type="button" aria-pressed="false">♫ Sound</button><label class="volume-control" for="volume-control">VOL <input id="volume-control" type="range" min="0" max="100" value="55" aria-label="Volume"></label></div>
       </header>
 
       <section class="game-layout" aria-label="Game">
@@ -24,6 +25,20 @@
           <canvas id="game-canvas" width="960" height="600" aria-label="Momentum-Crank Archimedes game canvas">
             Your browser does not support HTML canvas.
           </canvas>
+          <div id="game-overlay" class="game-overlay" aria-live="polite" hidden>
+            <section class="overlay-card menu-screen" data-screen="menu">
+              <span class="overlay-eyebrow">THE MECHANICAL STUDIES · 01—05</span><h2>Momentum, <em>in motion.</em></h2>
+              <p>Turn the crank. Catch the wind. Carry water home.</p>
+              <div class="overlay-actions"><button class="primary-button" data-action="play">Begin selected study</button><button class="secondary-button" data-action="levels">Choose a study</button><button class="secondary-button" data-action="instructions">Instructions &amp; controls</button></div>
+              <button class="text-button" data-action="reset">Reset campaign progress</button>
+            </section>
+            <section class="overlay-card" data-screen="levels" hidden><span class="overlay-eyebrow">CAMPAIGN PROGRESS</span><h2>Choose a <em>study.</em></h2><div id="overlay-level-list" class="overlay-level-list"></div><div class="overlay-actions"><button class="secondary-button" data-action="menu">Back</button><button class="text-button" data-action="reset">Reset progress</button></div></section>
+            <section class="overlay-card" data-screen="instructions" hidden><span class="overlay-eyebrow">FIELD GUIDE</span><h2>Work the <em>mechanism.</em></h2><ul class="instruction-list"><li><kbd>A</kbd> / <kbd>D</kbd> turn the crank; dragging the handle also drives it.</li><li><kbd>M</kbd> rotates the single mirror; <kbd>J K L I</kbd> control mirror arrays.</li><li>Build steady momentum, watch the wind cycle, and deliver every parcel before time runs out.</li><li><kbd>Esc</kbd> pauses or resumes the study.</li></ul><button class="primary-button" data-action="menu">Return</button></section>
+            <section class="overlay-card" data-screen="pause" hidden><span class="overlay-eyebrow">STUDY ON HOLD</span><h2>Take a <em>breath.</em></h2><p>Your mechanism is paused exactly where you left it.</p><div class="overlay-actions"><button class="primary-button" data-action="resume">Resume study</button><button class="secondary-button" data-action="menu">Main menu</button></div></section>
+            <section class="overlay-card result-screen" data-screen="complete" hidden><span class="overlay-eyebrow">STUDY COMPLETE</span><h2 data-result-title>Well turned.</h2><p data-result-copy>The water reached its destination.</p><div class="overlay-actions"><button class="primary-button" data-action="continue">Continue</button><button class="secondary-button" data-action="menu">Main menu</button></div></section>
+            <section class="overlay-card result-screen" data-screen="failed" hidden><span class="overlay-eyebrow">TIME EXPIRED</span><h2>Try the <em>study again.</em></h2><p>Keep your momentum through the full wind cycle.</p><div class="overlay-actions"><button class="primary-button" data-action="retry">Retry level</button><button class="secondary-button" data-action="menu">Main menu</button></div></section>
+            <section class="overlay-card result-screen victory-screen" data-screen="victory" hidden><span class="overlay-eyebrow">CAMPAIGN VICTORY</span><h2>The workshop <em>is in balance.</em></h2><p>All five studies complete. Eight parcels delivered.</p><div class="overlay-actions"><button class="primary-button" data-action="menu">Return to workshop</button><button class="secondary-button" data-action="levels">Replay a study</button></div></section>
+          </div>
           <section id="game-hud" class="game-hud" aria-label="Live gameplay status">
             <div class="hud-heading"><div><span class="hud-kicker">LIVE INSTRUMENTS</span><strong data-hud="level">01 / The First Lift</strong></div><div class="hud-clock"><span>TIME</span><strong data-hud="time">—</strong></div></div>
             <div class="hud-grid">

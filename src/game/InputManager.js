@@ -36,7 +36,7 @@ export class InputManager {
 
   handleKeyDown(event) {
     const key = event.key.toLowerCase();
-    if (['arrowleft', 'arrowright', ' ', 'c', 'j', 'k', 'l', 'i'].includes(key)) event.preventDefault();
+    if (['arrowleft', 'arrowright', ' ', 'escape', 'c', 'j', 'k', 'l', 'i'].includes(key)) event.preventDefault();
     if (!this.keysDown.has(key)) {
       this.pressedKeys.add(key);
       this.onUserGesture?.();
@@ -109,6 +109,7 @@ export class InputManager {
       collisionDebugToggle: this.pressedKeys.has('c'),
       mirrorToggle: this.pressedKeys.has('m'),
       mirrorToggles: ['j', 'k', 'l', 'i'].map((key) => this.pressedKeys.has(key)),
+      pauseToggle: this.pressedKeys.has('escape'),
       pointer: { ...this.pointer }
     };
     this.pressedKeys.clear();

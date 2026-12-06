@@ -11,6 +11,7 @@ import { LevelManager } from './systems/LevelManager.js';
 import { HUD } from './systems/HUD.js';
 import { Renderer } from './systems/Renderer.js';
 import { AudioSystem } from './systems/AudioSystem.js';
+import { GamePresentation } from './GamePresentation.js';
 
 const MAX_WATER_STEP = 1 / 120;
 
@@ -30,6 +31,7 @@ export class Game {
     this.hud = new HUD(this.state, statusElement, document.querySelector('#game-hud'), this.levels);
     this.renderer = new Renderer(canvas, this.state, this.levels, this.collisions);
     this.audio = new AudioSystem();
+    this.presentation = null;
     this.input.onUserGesture = () => this.audio.enable();
     this.lastFrameTime = 0;
     this.animationFrame = 0;
@@ -42,6 +44,11 @@ export class Game {
     this.running = true;
     this.input.attach();
     this.levels.initialize();
+    this.presentation = new GamePresentation(document.querySelector('#game-overlay'), this.state, this.levels, this.audio);
+    this.levels.onLevelSelected = () => {
+      this.audio.enable();
+      this.presentation.begin();
+    };
     this.animationFrame = requestAnimationFrame(this.frame);
   }
 
@@ -58,10 +65,17 @@ export class Game {
       : Math.min((timestamp - this.lastFrameTime) / 1000, 0.1);
     this.lastFrameTime = timestamp;
 
-    this.state.elapsedTime += deltaTime;
     const controls = this.input.readFrame();
+    if (controls.pauseToggle) this.presentation?.handlePauseToggle();
+    if (!this.state.paused) this.state.elapsedTime += deltaTime;
+    if (this.state.paused) {
+      this.renderer.render();
+      this.animationFrame = requestAnimationFrame(this.frame);
+      return;
+    }
     this.levels.handleInput(controls);
     this.update(deltaTime, controls);
+    this.presentation?.update();
     this.renderer.render();
     this.animationFrame = requestAnimationFrame(this.frame);
   }

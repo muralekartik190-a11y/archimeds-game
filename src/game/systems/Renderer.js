@@ -208,6 +208,8 @@ export class Renderer {
     const warning = this.state.windWarning;
     const levelFiveHazard = this.state.levelIndex === 4
       && (this.state.windLull || this.state.windStrength > 0.88);
+    const warningPulse = this.state.windLull || Boolean(warning);
+    ctx.globalAlpha = warningPulse ? 0.58 + (Math.sin(this.state.elapsedTime * 7) + 1) * 0.21 : 1;
     ctx.fillStyle = warning || levelFiveHazard ? '#ff8b69' : 'rgba(255, 239, 210, .68)';
     const status = warning
       ? `${warning} ${Math.ceil(this.state.windWarningSeconds)}s`
@@ -219,6 +221,7 @@ export class Renderer {
         ? 'LOW WIND'
         : this.state.windGustState.toUpperCase();
     ctx.fillText(status, 246, 154);
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
 
@@ -509,6 +512,7 @@ export class Renderer {
     ctx.beginPath(); ctx.moveTo(624, 354); ctx.lineTo(700, 360); ctx.stroke();
     this.drawScrew(ctx);
     this.drawWaterParcels(ctx, colors);
+    this.drawDeliveryEffects(ctx);
 
     // Drive shaft and meshing gears
     ctx.strokeStyle = '#9a714c';
@@ -761,6 +765,31 @@ export class Renderer {
       }
     }
     ctx.restore();
+  }
+
+  drawDeliveryEffects(ctx) {
+    const now = this.state.elapsedTime;
+    for (const effect of this.state.waterDeliveryEffects) {
+      const age = now - effect.time;
+      if (age < 0 || age > 0.8) continue;
+      const progress = age / 0.8;
+      ctx.save();
+      ctx.globalAlpha = 1 - progress;
+      ctx.strokeStyle = '#c5e8d4';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(effect.x, effect.y, 5 + progress * 16, 2 + progress * 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let drop = 0; drop < 4; drop += 1) {
+        const angle = drop * Math.PI / 2 + Math.PI / 4;
+        const distance = 5 + progress * 14;
+        ctx.fillStyle = '#d7f0d9';
+        ctx.beginPath();
+        ctx.arc(effect.x + Math.cos(angle) * distance, effect.y + Math.sin(angle) * distance - progress * 5, 1.5 * (1 - progress * .45), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   drawGear(ctx, x, y, radius, teeth, angle, fill, stroke) {
@@ -1167,18 +1196,21 @@ export class Renderer {
   }
 
   drawParticles(ctx, scene, time) {
+    const windFactor = scene === 'wind' ? 1.7 : 1 + this.state.windStrength * 0.9;
     for (let i = 0; i < 22; i++) {
       const seed = i * 37.17;
-      const x = 139 + ((seed * 7 + time * (11 + i % 5) * (scene === 'wind' ? 1.7 : 1)) % 684);
+      const x = 139 + ((seed * 7 + time * (11 + i % 5) * windFactor) % 684);
       const y = 196 + ((seed * 3.3 + Math.sin(time * .7 + i) * 13 + i * 11) % 224);
       const size = i % 6 === 0 ? 2 : 1;
       const opacity = .22 + (Math.sin(time * 1.4 + i * 2) + 1) * .16;
       ctx.fillStyle = `rgba(255, 236, 183, ${opacity})`;
       ctx.beginPath(); ctx.arc(x, y, size, 0, Math.PI * 2); ctx.fill();
-      if (scene === 'wind' && i % 4 === 0) {
+      if ((scene === 'wind' || this.state.windStrength > 0.55) && i % (scene === 'wind' ? 4 : 6) === 0) {
+        const driftX = Math.cos(this.state.windDirection) * (5 + this.state.windStrength * 13);
+        const driftY = Math.sin(this.state.windDirection) * (5 + this.state.windStrength * 13);
         ctx.strokeStyle = `rgba(255, 236, 205, ${opacity * .6})`;
         ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x - 3, y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - driftX, y - driftY); ctx.lineTo(x, y); ctx.stroke();
       }
     }
   }

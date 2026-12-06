@@ -36,6 +36,7 @@ export class GameState {
     this.mechanicalResistance = 0;
     this.tutorialStep = 0;
     this.waterParcels = [];
+    this.waterDeliveryEffects = [];
     this.nextWaterParcelId = 1;
     this.lowerWaterLevel = 0.82;
     this.upperWaterLevel = 0.2;
