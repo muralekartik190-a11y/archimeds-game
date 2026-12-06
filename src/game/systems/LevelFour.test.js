@@ -4,7 +4,7 @@ import { GameState } from '../GameState.js';
 import { CrankSystem } from './CrankSystem.js';
 import { CollisionSystem } from './CollisionSystem.js';
 import { ALIGNMENT_MIRRORS, MirrorSystem } from './MirrorSystem.js';
-import { LevelManager } from './LevelManager.js';
+import { createUnlockedLevelManager } from './testSupport.js';
 import { PhysicsEngine } from './PhysicsEngine.js';
 import { ScrewPump } from './ScrewPump.js';
 import { WaterSystem } from './WaterSystem.js';
@@ -12,7 +12,7 @@ import { WindSystem } from './WindSystem.js';
 
 test('Level 4 configures multiple mirrors, two pump stages, and split cistern goals', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   levels.select(3);
 
   assert.equal(state.requiredWaterParcels, 6);
@@ -25,7 +25,7 @@ test('Level 4 configures multiple mirrors, two pump stages, and split cistern go
 
 test('each Level 4 switch changes only its own mirror by one 45-degree step', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   const mirrors = new MirrorSystem();
   levels.select(3);
 
@@ -49,7 +49,7 @@ test('each Level 4 switch changes only its own mirror by one 45-degree step', ()
 
 test('all three mirror settings are required to restore wind assistance', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   const mirrors = new MirrorSystem();
   const wind = new WindSystem();
   levels.select(3);
@@ -76,7 +76,7 @@ test('all three mirror settings are required to restore wind assistance', () => 
 
 test('Level 4 parcels do not complete the challenge until the mirrors are aligned', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   const mirrors = new MirrorSystem();
   const collisions = new CollisionSystem();
   levels.select(3);
@@ -110,7 +110,7 @@ test('Level 4 parcels do not complete the challenge until the mirrors are aligne
 
 test('aligned mirrors and steady crank deliver all Level 4 parcels through both pump stages', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   levels.select(3);
   const crank = new CrankSystem();
   const physics = new PhysicsEngine();

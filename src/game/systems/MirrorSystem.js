@@ -21,6 +21,10 @@ const ROTATION_DURATION = 0.28;
 const EPSILON = 1e-8;
 
 export class MirrorSystem {
+  constructor() {
+    this.onPanelToggle = null;
+  }
+
   update(deltaTime, state, controls = {}) {
     if (state.levelIndex === MIRROR_ARRAY_LEVEL_INDEX || state.levelIndex === 4) {
       this.updateArray(deltaTime, state, controls);
@@ -40,7 +44,7 @@ export class MirrorSystem {
       && pointer.x <= MIRROR_SWITCH.x + MIRROR_SWITCH.width
       && pointer.y >= MIRROR_SWITCH.y
       && pointer.y <= MIRROR_SWITCH.y + MIRROR_SWITCH.height;
-    if (controls.mirrorToggle || clickedSwitch) this.toggle(panel);
+    if (controls.mirrorToggle || clickedSwitch) this.toggle(panel, 0);
 
     this.advance(panel, deltaTime);
     state.mirrorAngle = panel.angle;
@@ -58,7 +62,7 @@ export class MirrorSystem {
         && pointer.x <= bounds.x + bounds.width
         && pointer.y >= bounds.y
         && pointer.y <= bounds.y + bounds.height;
-      if (toggles[index] || clickedSwitch) this.toggle(panel);
+      if (toggles[index] || clickedSwitch) this.toggle(panel, index);
       this.advance(panel, deltaTime);
     });
 
@@ -83,9 +87,10 @@ export class MirrorSystem {
     state.mirrorAngleStep = state.alignmentMirrors[0]?.angleStep ?? 0;
   }
 
-  toggle(panel) {
+  toggle(panel, panelIndex = 0) {
     panel.angleStep = (panel.angleStep + 1) % 8;
     panel.queuedSteps += 1;
+    this.onPanelToggle?.(panelIndex);
     if (!panel.animating) this.startNextStep(panel);
   }
 

@@ -58,7 +58,7 @@ export class GamePresentation {
       else if (action === 'menu') this.show('menu');
       else if (action === 'resume') this.begin();
       else if (action === 'retry') {
-        this.levels.select(this.state.levelIndex, { force: true });
+        this.levels.retryCurrentLevel();
         this.seenResult = '';
         this.begin();
       } else if (action === 'continue') this.continueCampaign();
@@ -87,7 +87,7 @@ export class GamePresentation {
 
   startSelected() {
     if (this.state.levelFailed || this.state.levelComplete) {
-      this.levels.select(this.state.levelIndex, { force: true });
+      this.levels.retryCurrentLevel();
     }
     this.begin();
   }

@@ -28,6 +28,8 @@ export class Game {
     this.wind = new WindSystem();
     this.collisions = new CollisionSystem();
     this.levels = new LevelManager(levelList, this.state);
+    this.collisions.onParcelDelivered = (targetCisternIndex) => this.levels.recordParcelDelivery(targetCisternIndex);
+    this.mirror.onPanelToggle = (panelIndex) => this.levels.recordMirrorToggle(panelIndex);
     this.hud = new HUD(this.state, statusElement, document.querySelector('#game-hud'), this.levels);
     this.renderer = new Renderer(canvas, this.state, this.levels, this.collisions);
     this.audio = new AudioSystem();

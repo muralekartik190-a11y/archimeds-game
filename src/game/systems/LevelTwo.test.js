@@ -3,7 +3,7 @@ import test from 'node:test';
 import { GameState } from '../GameState.js';
 import { CrankSystem } from './CrankSystem.js';
 import { CollisionSystem } from './CollisionSystem.js';
-import { LevelManager } from './LevelManager.js';
+import { createUnlockedLevelManager } from './testSupport.js';
 import { MirrorSystem } from './MirrorSystem.js';
 import { PhysicsEngine } from './PhysicsEngine.js';
 import { ScrewPump } from './ScrewPump.js';
@@ -12,7 +12,7 @@ import { WindSystem } from './WindSystem.js';
 
 test('Level 2 has a bounded countdown and fails cleanly when it expires', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   levels.select(1);
 
   assert.equal(state.requiredWaterParcels, 3);
@@ -29,7 +29,7 @@ test('Level 2 has a bounded countdown and fails cleanly when it expires', () => 
 
 test('Level 2 delivers all required parcels while the mirror redirects wind', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   levels.select(1);
   const crank = new CrankSystem();
   const physics = new PhysicsEngine();

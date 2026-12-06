@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { InputManager } from './InputManager.js';
+
+function createInput() {
+  const canvas = { width: 960, height: 600 };
+  return new InputManager(canvas);
+}
+
+test('keyboard controls produce crank direction, mirror inputs, and one-shot level selection', () => {
+  const input = createInput();
+  input.keysDown.add('d');
+  input.pressedKeys.add('3');
+  input.pressedKeys.add('m');
+  input.pressedKeys.add('k');
+  const controls = input.readFrame();
+  assert.equal(controls.crankDirection, 1);
+  assert.equal(controls.levelSelection, 2);
+  assert.equal(controls.mirrorToggle, true);
+  assert.deepEqual(controls.mirrorToggles, [false, true, false, false]);
+  assert.equal(input.readFrame().levelSelection, undefined);
+});
+
+test('held keys do not repeatedly retrigger one-shot actions until released', () => {
+  const input = createInput();
+  const event = { key: '2', preventDefault() {} };
+  input.handleKeyDown(event);
+  assert.equal(input.readFrame().levelSelection, 1);
+  input.handleKeyDown(event);
+  assert.equal(input.readFrame().levelSelection, undefined);
+  input.handleKeyUp(event);
+  input.handleKeyDown(event);
+  assert.equal(input.readFrame().levelSelection, 1);
+});
+
+test('pointer coordinates scale to the internal canvas and detect the crank handle', () => {
+  const input = createInput();
+  input.canvas.getBoundingClientRect = () => ({ left: 100, top: 50, width: 480, height: 300 });
+  input.canvas.setPointerCapture = () => {};
+  input.handlePointerDown({ button: 0, clientX: 246, clientY: 197.5, pointerId: 1 });
+  const controls = input.readFrame();
+  assert.equal(controls.pointer.x, 292);
+  assert.equal(controls.pointer.y, 295);
+  assert.equal(controls.pointer.crankDragging, true);
+  assert.equal(controls.pointer.pressed, true);
+});

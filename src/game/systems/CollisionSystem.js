@@ -120,6 +120,7 @@ export function circleVsSegment(circle, start, end) {
 export class CollisionSystem {
   constructor() {
     this.debugContacts = [];
+    this.onParcelDelivered = null;
   }
 
   beginFrame() {
@@ -150,6 +151,7 @@ export class CollisionSystem {
       if (!state.levelFailed && this.transferToCistern(parcel, state)) {
         state.waterDeliveryEffects.push({ x: parcel.position.x, y: parcel.position.y, time: state.elapsedTime });
         if (state.waterDeliveryEffects.length > 12) state.waterDeliveryEffects.shift();
+        this.onParcelDelivered?.(parcel.targetCisternId);
         state.upperWaterLevel = Math.min(1, state.upperWaterLevel + parcel.volume);
         parcel.liftingState = 'delivered';
         if (state.requiredWaterParcels > 0) {

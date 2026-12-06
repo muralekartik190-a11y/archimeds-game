@@ -4,7 +4,7 @@ import { GameState } from '../GameState.js';
 import { CrankSystem } from './CrankSystem.js';
 import { CollisionSystem } from './CollisionSystem.js';
 import { FINALE_MIRRORS, MirrorSystem } from './MirrorSystem.js';
-import { LevelManager } from './LevelManager.js';
+import { createUnlockedLevelManager } from './testSupport.js';
 import { PhysicsEngine } from './PhysicsEngine.js';
 import { ScrewPump } from './ScrewPump.js';
 import { WaterSystem } from './WaterSystem.js';
@@ -24,7 +24,7 @@ function alignFinaleMirrors(state, mirrors) {
 
 test('Level 5 initializes the high-pressure campaign finale', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   levels.select(4);
 
   assert.equal(state.requiredWaterParcels, 8);
@@ -37,7 +37,7 @@ test('Level 5 initializes the high-pressure campaign finale', () => {
 
 test('Level 5 mirror switches independently rotate assigned panels by 45 degrees', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   const mirrors = new MirrorSystem();
   levels.select(4);
 
@@ -60,7 +60,7 @@ test('Level 5 mirror switches independently rotate assigned panels by 45 degrees
 
 test('Level 5 second screw has a timed window with a visible lull warning state', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   const pump = new ScrewPump();
   levels.select(4);
   state.screwAngularVelocity = 2;
@@ -80,7 +80,7 @@ test('Level 5 second screw has a timed window with a visible lull warning state'
 
 test('Level 5 requires all parcels and aligned mirrors before campaign victory', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   const mirrors = new MirrorSystem();
   levels.select(4);
   state.deliveredWaterParcels = state.requiredWaterParcels;
@@ -97,7 +97,7 @@ test('Level 5 requires all parcels and aligned mirrors before campaign victory',
 test('Level 5 wind cycles vary direction and warn through severe gusts and deep lulls', () => {
   const state = new GameState();
   const wind = new WindSystem();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   levels.select(4);
   state.mirrorWindAlignment = 1;
 
@@ -120,7 +120,7 @@ test('Level 5 wind cycles vary direction and warn through severe gusts and deep 
 
 test('Level 5 delivers all eight parcels through the second screw and shows campaign victory', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   levels.select(4);
   const crank = new CrankSystem();
   const physics = new PhysicsEngine();

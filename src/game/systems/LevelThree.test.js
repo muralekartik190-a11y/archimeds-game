@@ -3,7 +3,7 @@ import test from 'node:test';
 import { GameState } from '../GameState.js';
 import { CrankSystem } from './CrankSystem.js';
 import { CollisionSystem } from './CollisionSystem.js';
-import { LevelManager } from './LevelManager.js';
+import { createUnlockedLevelManager } from './testSupport.js';
 import { MirrorSystem } from './MirrorSystem.js';
 import { PhysicsEngine } from './PhysicsEngine.js';
 import { ScrewPump } from './ScrewPump.js';
@@ -12,7 +12,7 @@ import { WindSystem } from './WindSystem.js';
 
 test('Level 3 configures independent source zones and cistern objectives', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   levels.select(2);
 
   assert.equal(state.requiredWaterParcels, 5);
@@ -28,7 +28,7 @@ test('Level 3 configures independent source zones and cistern objectives', () =>
 
 test('Level 3 routes all five parcels to their assigned cisterns under changing wind', () => {
   const state = new GameState();
-  const levels = new LevelManager(null, state);
+  const levels = createUnlockedLevelManager(state);
   levels.select(2);
   const crank = new CrankSystem();
   const physics = new PhysicsEngine();

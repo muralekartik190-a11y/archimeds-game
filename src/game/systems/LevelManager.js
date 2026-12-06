@@ -8,13 +8,20 @@ const LEVELS = [
 const PROGRESS_KEY = 'momentum-crank-archimedes-progress-v1';
 
 export class LevelManager {
+  #unlockedLevels;
+  #activeLevelIndex = null;
+  #recordedParcelCount = 0;
+  #recordedCisternParcels = [0, 0];
+  #recordedMirrorSteps = [];
+
   constructor(levelList, state) {
     this.levelList = levelList;
     this.state = state;
     this.buttons = [];
-    this.unlockedLevels = this.loadProgress();
-    this.activeLevelIndex = null;
+    this.#unlockedLevels = this.loadProgress();
   }
+
+  get unlockedLevels() { return this.#unlockedLevels; }
 
   initialize() {
     this.levelList.replaceChildren();
@@ -27,7 +34,7 @@ export class LevelManager {
       this.levelList.append(button);
       return button;
     });
-    this.select(Math.min(this.state.levelIndex, this.unlockedLevels - 1), { force: true });
+    this.#loadLevel(Math.min(this.state.levelIndex, this.#unlockedLevels - 1));
     this.refresh();
   }
 
@@ -35,10 +42,22 @@ export class LevelManager {
   getLevels() { return LEVELS; }
   isUnlocked(index) { return Number.isInteger(index) && index >= 0 && index < this.unlockedLevels; }
 
-  select(index, options = {}) {
+  select(index) {
     if (!Number.isInteger(index) || index < 0 || index >= LEVELS.length) return false;
-    if (!options.force && !this.isUnlocked(index)) return false;
-    this.activeLevelIndex = index;
+    if (!this.isUnlocked(index)) return false;
+    return this.#loadLevel(index);
+  }
+
+  retryCurrentLevel() {
+    return this.isUnlocked(this.state.levelIndex) && this.#loadLevel(this.state.levelIndex);
+  }
+
+  #loadLevel(index) {
+    this.#activeLevelIndex = index;
+    this.#recordedParcelCount = 0;
+    this.#recordedCisternParcels = [0, 0];
+    const mirrorCount = index === 3 ? 3 : index === 4 ? 4 : index === 1 || index === 2 ? 1 : 0;
+    this.#recordedMirrorSteps = Array.from({ length: mirrorCount }, () => 0);
     this.state.levelIndex = index;
     this.state.elapsedTime = 0;
     this.state.levelTimeLimit = LEVELS[index].timeLimit ?? 0;
@@ -107,21 +126,57 @@ export class LevelManager {
     return true;
   }
 
+  recordParcelDelivery(targetCisternIndex) {
+    if (this.state.levelIndex !== this.#activeLevelIndex) return;
+    this.#recordedParcelCount += 1;
+    if (this.state.levelIndex >= 2 && this.state.levelIndex <= 4
+      && Number.isInteger(targetCisternIndex)
+      && targetCisternIndex >= 0 && targetCisternIndex < 2) {
+      this.#recordedCisternParcels[targetCisternIndex] += 1;
+    }
+  }
+
+  recordMirrorToggle(panelIndex) {
+    if (this.state.levelIndex !== this.#activeLevelIndex
+      || !Number.isInteger(panelIndex)
+      || panelIndex < 0 || panelIndex >= this.#recordedMirrorSteps.length) return;
+    this.#recordedMirrorSteps[panelIndex] = (this.#recordedMirrorSteps[panelIndex] + 1) % 8;
+  }
+
   validateCompletion() {
     const state = this.state;
     const index = state.levelIndex;
     const splitObjectivesComplete = index < 2 || (
-      state.deliveredParcelsByCistern.length === state.parcelsPerCistern.length
+      state.parcelsPerCistern.length === 2
       && state.parcelsPerCistern.every((required, cistern) => (
-        state.deliveredParcelsByCistern[cistern] >= required
+        this.#recordedCisternParcels[cistern] >= required
       ))
     );
-    return index === this.activeLevelIndex && !state.levelFailed && state.levelComplete
+    const expectedMirrorSteps = index === 3 ? [1, 3, 5] : index === 4 ? [1, 3, 5, 7] : null;
+    const mirrorObjectivesComplete = expectedMirrorSteps
+      ? this.#recordedMirrorSteps.length === expectedMirrorSteps.length
+        && state.alignmentMirrors.length === expectedMirrorSteps.length
+        && expectedMirrorSteps.every((step, panel) => this.#recordedMirrorSteps[panel] === step)
+        && state.alignmentMirrors.every((mirror, panel) => (
+          mirror.angleStep === stepFor(expectedMirrorSteps, panel)
+          && !mirror.animating
+          && mirror.queuedSteps === 0
+          && Math.abs(mirror.angle - stepFor(expectedMirrorSteps, panel) * Math.PI / 4) < 1e-8
+        ))
+        && state.mirrorConfigurationComplete
+      : index !== 1 || (
+        this.#recordedMirrorSteps[0] === 1
+        && state.mirrorAngleStep === 1
+        && !state.mirrorPanelsByLevel[index].animating
+        && state.mirrorPanelsByLevel[index].queuedSteps === 0
+        && Math.abs(state.mirrorAngle - Math.PI / 4) < 1e-8
+      );
+    return index === this.#activeLevelIndex && !state.levelFailed && state.levelComplete
       && state.requiredWaterParcels > 0
+      && this.#recordedParcelCount >= state.requiredWaterParcels
       && state.deliveredWaterParcels >= state.requiredWaterParcels
       && splitObjectivesComplete
-      && (index !== 1 || state.mirrorAngleStep === 1)
-      && ((index !== 3 && index !== 4) || state.mirrorConfigurationComplete)
+      && mirrorObjectivesComplete
       && (index !== 4 || state.campaignVictory);
   }
 
@@ -129,7 +184,7 @@ export class LevelManager {
     if (!this.validateCompletion()) return false;
     const newUnlockedCount = Math.min(LEVELS.length, this.state.levelIndex + 2);
     if (newUnlockedCount > this.unlockedLevels) {
-      this.unlockedLevels = newUnlockedCount;
+      this.#unlockedLevels = newUnlockedCount;
       this.saveProgress();
       this.refresh();
     }
@@ -143,8 +198,9 @@ export class LevelManager {
 
   loadProgress() {
     try {
-      const stored = Number.parseInt(localStorage.getItem(PROGRESS_KEY) ?? '1', 10);
-      return Number.isInteger(stored) ? Math.max(1, Math.min(LEVELS.length, stored)) : 1;
+      const value = localStorage.getItem(PROGRESS_KEY);
+      const stored = value === null ? 1 : Number(value);
+      return Number.isInteger(stored) && stored >= 1 && stored <= LEVELS.length ? stored : 1;
     } catch { return 1; }
   }
 
@@ -154,8 +210,8 @@ export class LevelManager {
 
   resetProgress() {
     try { localStorage.removeItem(PROGRESS_KEY); } catch { /* Storage may be unavailable. */ }
-    this.unlockedLevels = 1;
-    this.select(0, { force: true });
+    this.#unlockedLevels = 1;
+    this.#loadLevel(0);
     this.refresh();
   }
 
@@ -196,3 +252,5 @@ function createMirrorPanels(count) {
     animationElapsed: 0, queuedSteps: 0, animating: false
   }));
 }
+
+function stepFor(steps, index) { return steps[index]; }
