@@ -24,6 +24,19 @@
           <canvas id="game-canvas" width="960" height="600" aria-label="Momentum-Crank Archimedes game canvas">
             Your browser does not support HTML canvas.
           </canvas>
+          <section id="game-hud" class="game-hud" aria-label="Live gameplay status">
+            <div class="hud-heading"><div><span class="hud-kicker">LIVE INSTRUMENTS</span><strong data-hud="level">01 / The First Lift</strong></div><div class="hud-clock"><span>TIME</span><strong data-hud="time">—</strong></div></div>
+            <div class="hud-grid">
+              <div class="hud-metric"><span>CRANK VELOCITY</span><strong data-hud="crank">0.00 <small>rad/s</small></strong><div class="hud-track"><i data-bar="crank"></i></div></div>
+              <div class="hud-metric"><span>MOMENTUM</span><strong data-hud="momentum">IDLE</strong><div class="hud-track"><i data-bar="momentum"></i></div></div>
+              <div class="hud-metric"><span>SCREW PUMP</span><strong data-hud="pump">0.00 <small>rad/s</small></strong><div class="hud-track"><i data-bar="pump"></i></div></div>
+              <div class="hud-metric"><span>WATER DELIVERED</span><strong data-hud="water">0 / 1</strong><div class="hud-track"><i data-bar="water"></i></div></div>
+              <div class="hud-metric"><span>WIND</span><strong data-hud="wind">0% · —</strong><div class="hud-track"><i data-bar="wind"></i></div></div>
+              <div class="hud-metric"><span>MIRROR ANGLES</span><strong data-hud="mirrors">0°</strong></div>
+            </div>
+            <div class="hud-alerts"><span data-hud="gust" class="hud-chip">WIND STEADY</span><span data-hud="stall" class="hud-chip">PUMP READY</span></div>
+            <p class="hud-objective"><span>CURRENT OBJECTIVE</span><strong data-hud="objective">Turn the crank to lift water.</strong></p>
+          </section>
           <p id="game-status" class="game-status" role="status" aria-live="polite"></p>
           <div class="frame-caption" aria-hidden="true">
             <span>FIELD NOTES <b>001—005</b></span>
