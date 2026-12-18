@@ -59,7 +59,7 @@ export class InputManager {
   }
 
   handlePointerMove(event) {
-    this.updatePointerPosition(event);
+    if (!this.updatePointerPosition(event)) return;
     if (!this.pointer.down || !this.pointer.crankDragging) return;
 
     const angle = this.getCrankPointerAngle();
@@ -72,14 +72,20 @@ export class InputManager {
 
   updatePointerPosition(event) {
     const rect = this.canvas.getBoundingClientRect();
+    if (!Number.isFinite(rect.width) || !Number.isFinite(rect.height)
+      || rect.width <= 0 || rect.height <= 0
+      || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) {
+      return false;
+    }
     this.pointer.x = (event.clientX - rect.left) * (this.canvas.width / rect.width);
     this.pointer.y = (event.clientY - rect.top) * (this.canvas.height / rect.height);
+    return Number.isFinite(this.pointer.x) && Number.isFinite(this.pointer.y);
   }
 
   handlePointerDown(event) {
     if (event.button !== 0) return;
     this.onUserGesture?.();
-    this.updatePointerPosition(event);
+    if (!this.updatePointerPosition(event)) return;
     this.pointer.down = true;
     this.pointer.pressed = true;
     this.pointer.crankDragging = this.isOnCrankHandle();

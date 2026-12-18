@@ -74,3 +74,14 @@ test('pointer coordinates scale to the internal canvas and detect the crank hand
   assert.equal(controls.pointer.crankDragging, true);
   assert.equal(controls.pointer.pressed, true);
 });
+
+test('pointer input ignores a canvas with no measurable display area', () => {
+  const input = createInput();
+  input.canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 });
+  input.handlePointerDown({ button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+
+  assert.equal(input.pointer.down, false);
+  assert.equal(input.pointer.pressed, false);
+  assert.equal(Number.isFinite(input.pointer.x), true);
+  assert.equal(Number.isFinite(input.pointer.y), true);
+});
