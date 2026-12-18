@@ -139,6 +139,13 @@ export class GamePresentation {
     this.root.querySelectorAll('[data-screen]').forEach((panel) => {
       panel.hidden = panel.dataset.screen !== screen;
     });
+    if (screen === null) {
+      this.pauseButton.focus();
+    } else {
+      const activePanel = [...this.root.querySelectorAll('[data-screen]')]
+        .find((panel) => panel.dataset.screen === screen);
+      activePanel?.querySelector('button:not(:disabled)')?.focus();
+    }
     if (screen === 'complete') {
       const next = this.levels.getNextUnlockedIndex();
       this.root.querySelector('[data-result-title]').textContent = `${this.levels.getCurrentLevel().title} complete`;
