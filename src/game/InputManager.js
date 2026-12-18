@@ -36,6 +36,10 @@ export class InputManager {
 
   handleKeyDown(event) {
     const key = event.key.toLowerCase();
+    const target = event.target;
+    const isEditable = target?.isContentEditable
+      || target?.matches?.('input, textarea, select, [contenteditable="true"]');
+    if (isEditable && key !== 'escape') return;
     if (['arrowleft', 'arrowright', ' ', 'escape', 'c', 'j', 'k', 'l', 'i'].includes(key)) event.preventDefault();
     if (!this.keysDown.has(key)) {
       this.pressedKeys.add(key);

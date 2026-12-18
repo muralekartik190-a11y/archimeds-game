@@ -33,6 +33,19 @@ test('held keys do not repeatedly retrigger one-shot actions until released', ()
   assert.equal(input.readFrame().levelSelection, 1);
 });
 
+test('game keyboard controls do not intercept editable controls', () => {
+  const input = createInput();
+  let prevented = false;
+  input.handleKeyDown({
+    key: 'ArrowRight',
+    target: { matches: (selector) => selector.includes('input') },
+    preventDefault() { prevented = true; }
+  });
+
+  assert.equal(prevented, false);
+  assert.equal(input.readFrame().crankDirection, 0);
+});
+
 test('pointer coordinates scale to the internal canvas and detect the crank handle', () => {
   const input = createInput();
   input.canvas.getBoundingClientRect = () => ({ left: 100, top: 50, width: 480, height: 300 });
