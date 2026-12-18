@@ -1,6 +1,6 @@
 # Momentum-Crank Archimedes
 
-A vanilla JavaScript HTML5 Canvas game about crank momentum, Archimedes' screw, wind, and water. The canvas uses a 960 × 600 internal resolution and scales responsively. There are no game-engine or build-tool dependencies.
+A complete five-study vanilla JavaScript HTML5 Canvas game about crank momentum, Archimedes' screw, wind, and water. The canvas uses a 960 × 600 internal resolution and scales responsively. There are no game-engine or build-tool dependencies.
 
 ## Run locally
 
@@ -31,10 +31,10 @@ Level 1 is available at the start. Each completed study unlocks the next one. Co
 
 ## Tests
 
-Run the complete physics, controls, collision, wind, pump, mirror, level, and progression suite with:
+Run the complete physics, controls, collision, wind, pump, mirror, level, progression, and presentation suite with:
 
 ```powershell
-node --test src/game/systems/*.test.js src/game/InputManager.test.js
+node --test
 ```
 
 ## Source layout
