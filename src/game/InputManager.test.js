@@ -46,6 +46,23 @@ test('game keyboard controls do not intercept editable controls', () => {
   assert.equal(input.readFrame().crankDirection, 0);
 });
 
+test('window blur releases held keys and cancels crank dragging', () => {
+  const input = createInput();
+  input.keysDown.add('d');
+  input.pressedKeys.add('m');
+  input.pointer.down = true;
+  input.pointer.crankDragging = true;
+  input.crankDragDelta = 1;
+
+  input.handleWindowBlur();
+
+  assert.equal(input.readFrame().crankDirection, 0);
+  assert.equal(input.readFrame().mirrorToggle, false);
+  assert.equal(input.pointer.down, false);
+  assert.equal(input.pointer.crankDragging, false);
+  assert.equal(input.crankDragDelta, 0);
+});
+
 test('pointer coordinates scale to the internal canvas and detect the crank handle', () => {
   const input = createInput();
   input.canvas.getBoundingClientRect = () => ({ left: 100, top: 50, width: 480, height: 300 });

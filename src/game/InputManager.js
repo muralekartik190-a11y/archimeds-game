@@ -16,21 +16,27 @@ export class InputManager {
     this.handlePointerMove = this.handlePointerMove.bind(this);
     this.handlePointerDown = this.handlePointerDown.bind(this);
     this.handlePointerUp = this.handlePointerUp.bind(this);
+    this.handlePointerCancel = this.handlePointerCancel.bind(this);
+    this.handleWindowBlur = this.handleWindowBlur.bind(this);
   }
 
   attach() {
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
+    window.addEventListener('blur', this.handleWindowBlur);
     this.canvas.addEventListener('pointermove', this.handlePointerMove);
     this.canvas.addEventListener('pointerdown', this.handlePointerDown);
+    this.canvas.addEventListener('pointercancel', this.handlePointerCancel);
     window.addEventListener('pointerup', this.handlePointerUp);
   }
 
   detach() {
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
+    window.removeEventListener('blur', this.handleWindowBlur);
     this.canvas.removeEventListener('pointermove', this.handlePointerMove);
     this.canvas.removeEventListener('pointerdown', this.handlePointerDown);
+    this.canvas.removeEventListener('pointercancel', this.handlePointerCancel);
     window.removeEventListener('pointerup', this.handlePointerUp);
   }
 
@@ -84,6 +90,18 @@ export class InputManager {
   handlePointerUp() {
     this.pointer.down = false;
     this.pointer.crankDragging = false;
+  }
+
+  handlePointerCancel() {
+    this.handlePointerUp();
+  }
+
+  handleWindowBlur() {
+    this.keysDown.clear();
+    this.pressedKeys.clear();
+    this.handlePointerUp();
+    this.pointer.pressed = false;
+    this.crankDragDelta = 0;
   }
 
   isOnCrankHandle() {
