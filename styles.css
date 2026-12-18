@@ -69,6 +69,7 @@ button, a { font: inherit; }
   width: 100%;
   height: auto;
   aspect-ratio: 8 / 5;
+  touch-action: none;
   border: 1px solid #3b4e4e;
   background: #18272a;
   box-shadow: 0 24px 70px rgba(0, 0, 0, .28);

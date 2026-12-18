@@ -85,3 +85,14 @@ test('pointer input ignores a canvas with no measurable display area', () => {
   assert.equal(Number.isFinite(input.pointer.x), true);
   assert.equal(Number.isFinite(input.pointer.y), true);
 });
+
+test('pointer cancellation releases a touch-driven crank drag', () => {
+  const input = createInput();
+  input.pointer.down = true;
+  input.pointer.crankDragging = true;
+
+  input.handlePointerCancel();
+
+  assert.equal(input.pointer.down, false);
+  assert.equal(input.pointer.crankDragging, false);
+});
