@@ -58,6 +58,19 @@ test('Level 1 wind stays calm and advanced studies include near-zero-wind lulls'
   assert.ok(state.windMechanicalAssist < 0.01);
 });
 
+test('a late lull warns when the next gust is within the warning window', () => {
+  const state = new GameState();
+  const wind = new WindSystem();
+  state.levelIndex = 3;
+  state.elapsedTime = 12.8;
+
+  wind.update(0, state);
+
+  assert.equal(state.windLull, true);
+  assert.equal(state.windWarning, 'GUST SOON');
+  assert.ok(state.windWarningSeconds > 0 && state.windWarningSeconds <= 3);
+});
+
 test('rotating the Level 2 mirror changes wind assistance toward its target', () => {
   const state = new GameState();
   const wind = new WindSystem();

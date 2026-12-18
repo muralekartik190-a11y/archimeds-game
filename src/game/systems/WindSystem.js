@@ -136,7 +136,11 @@ export class WindSystem {
       : 0;
     state.windFavorable = !windOpposesRotation;
 
-    const timeToGust = pattern.calmDuration - cycleTime;
+    const timeToGust = cycleTime < pattern.calmDuration
+      ? pattern.calmDuration - cycleTime
+      : cycleTime >= fadeEnd
+        ? cycleDuration - cycleTime + pattern.calmDuration
+        : -1;
     const timeToLull = fadeEnd - cycleTime;
     state.windWarning = null;
     state.windWarningSeconds = 0;

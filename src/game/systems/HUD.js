@@ -57,8 +57,8 @@ export class HUD {
     this.set('water', `${delivered} / ${required}`);
     this.set('wind', `${Math.round(state.windStrength * 100)}% · ${windDirection}`);
     this.set('mirrors', panelAngles);
-    this.set('gust', state.windLull ? 'GUST LULL' : state.windWarning || state.windGustState.toUpperCase(), false,
-      state.windLull || state.windWarning === 'LULL SOON');
+    this.set('gust', state.windWarning || (state.windLull ? 'GUST LULL' : state.windGustState.toUpperCase()), false,
+      state.windLull || state.windWarning !== null);
     this.set('stall', state.pumpStalled ? 'PUMP STALLED' : state.pumpStallWarning ? 'STALL RISK' : state.screwPumpActive ? 'PUMP RUNNING' : 'PUMP READY', false,
       state.pumpStalled || state.pumpStallWarning);
     this.set('objective', this.getObjective(state));
