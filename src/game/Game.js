@@ -39,6 +39,7 @@ export class Game {
     this.animationFrame = 0;
     this.running = false;
     this.frame = this.frame.bind(this);
+    this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
   }
 
   start() {
@@ -51,13 +52,21 @@ export class Game {
       this.audio.enable();
       this.presentation.begin();
     };
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
     this.animationFrame = requestAnimationFrame(this.frame);
   }
 
   stop() {
     this.running = false;
     cancelAnimationFrame(this.animationFrame);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     this.input.detach();
+  }
+
+  handleVisibilityChange() {
+    if (document.hidden && !this.state.paused) {
+      this.presentation?.handlePauseToggle();
+    }
   }
 
   frame(timestamp) {
